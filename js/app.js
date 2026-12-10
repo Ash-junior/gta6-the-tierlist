@@ -139,6 +139,10 @@ function render(){
   $("#pool").innerHTML=pool.map(chip).join("")||'<span class="empty">Rien à classer avec ces filtres.</span>';
   $("#poolN").textContent=pool.length;
   const avail=MS.filter(open),done=avail.filter(m=>R[m.id]?.tier).length;
+  // fête seulement quand un classement fait passer à 100 % : ni au chargement, ni en changeant de progression
+  const full=avail.length>0&&done===avail.length;
+  if(full&&lastFull&&!lastFull.full&&lastFull.n===avail.length)party();
+  lastFull={full,n:avail.length};
   countTo($("#pn"),done);$("#pt").textContent=` / ${avail.length} missions classées`;
   $("#pb").style.width=(avail.length?done/avail.length*100:0)+"%";
   $("#where").textContent=P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
@@ -283,7 +287,21 @@ rs?.addEventListener("click",()=>{
 });
 
 let toastT=null;
-function flash(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),2600)}
+function flash(t,big){const el=$("#toast");el.textContent=t;el.classList.toggle("big",!!big);el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),big?4000:2600)}
+
+/* ---------- 100 % classé ---------- */
+let lastFull=null;
+function party(){
+  flash(P>LAST?"Toutes les missions de l'histoire sont classées !":`Toutes les missions jusqu'au chapitre ${maxCh()} sont classées !`,true);
+  if(calm.matches)return;
+  const box=document.createElement("div"),C=["S","A","B","C","D"];box.className="confetti";box.setAttribute("aria-hidden","true");
+  for(let i=0;i<120;i++){
+    const s=document.createElement("i");
+    s.style.cssText=`left:${Math.random()*100}%;background:var(--t${C[i%5]});--dx:${Math.round((Math.random()-.5)*240)}px;--r:${Math.round(Math.random()*1080-540)}deg;animation-delay:${(Math.random()*.7).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s`;
+    box.append(s);
+  }
+  document.body.append(box);setTimeout(()=>box.remove(),5000);
+}
 
 /* ---------- Démarrage ---------- */
 if(P){$("#app").hidden=false;renderChaps();render()}else showOnb();

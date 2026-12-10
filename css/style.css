@@ -179,6 +179,11 @@ img[data-ch].ok{opacity:1}
 .dnav{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--deep);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:90;opacity:0;transition:.2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.big{background:linear-gradient(90deg,var(--tS),var(--tA),var(--tB));color:var(--deep);font-size:17px;font-weight:700;padding:14px 22px}
+/* confettis aux couleurs des rangs (100 % classé) */
+.confetti{position:fixed;inset:0;z-index:95;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear both}
+@keyframes fall{to{transform:translate(var(--dx),calc(100vh + 32px)) rotate(var(--r))}}
 
 /* Footer */
 footer{border-top:1.5px solid var(--line);color:var(--mute);font-size:14px}
