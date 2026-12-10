@@ -135,6 +135,23 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .tb[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:var(--deep)}
 .sb{width:40px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
 .sb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* note : les cases sous la note choisie restent remplies, et le survol prévisualise la note (remplissage en vague) */
+.sb{transition:background .15s,border-color .15s,color .15s;transition-delay:calc(var(--i,0)*12ms)}
+.sb:has(~.sb[aria-pressed=true]){background:color-mix(in srgb,var(--ink) 16%,var(--bg))}
+@media(hover:hover){
+  .srow:hover .sb{background:var(--bg);color:var(--ink);border-color:var(--line)}
+  .srow .sb:has(~.sb:hover){background:color-mix(in srgb,var(--pink) 22%,var(--bg));border-color:var(--pink)}
+  .srow .sb:hover{background:var(--pink);border-color:var(--pink);color:var(--deep)}
+}
+.tb[aria-pressed=true],.sb[aria-pressed=true]{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{50%{transform:scale(1.15)}}
+/* entrée du contenu de la fiche */
+.drawer[data-fx=open] .dbody>*{animation:rise .35s ease-out backwards;animation-delay:calc(80ms + var(--i,0)*30ms)}
+.drawer[data-fx=next] :is(.dart,.dbody){animation:fromR .28s ease-out}
+.drawer[data-fx=prev] :is(.dart,.dbody){animation:fromL .28s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes fromR{from{opacity:0;transform:translateX(32px)}}
+@keyframes fromL{from{opacity:0;transform:translateX(-32px)}}
 textarea{width:100%;min-height:90px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;resize:vertical}
 .songs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .songs li{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}

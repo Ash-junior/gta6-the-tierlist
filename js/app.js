@@ -211,17 +211,20 @@ function songLinks(s){
   const q=encodeURIComponent(s[0]==="Score original"?"Justice GTA VI score":s[0]+" "+s[1]);
   return `<div><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Écouter sur YouTube</a><a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a></div>`;
 }
-function openM(id){
+function openM(id,dir){
   const m=BY[id];if(!m||!open(m))return;openId=id;hideTip();const r=R[id]||{},c=CH[m.ch-1];
   const prev=MS.find(x=>x.n===m.n-1),next=MS.find(x=>x.n===m.n+1&&open(x));
   dr.innerHTML=`<div class="dart">${pic(c,m,true)}<button class="dx" id="dx" aria-label="Fermer">×</button></div><div class="dbody">
   <div class="dk">Chapitre ${m.ch} · ${esc(c.t)} · mission ${m.n} · ${WHO[m.w]}</div><h2>${esc(m.name)}</h2>
   <p class="dsum">${esc(m.s)}</p>
   <h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
-  <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>
+  <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>
   <h3>Mon commentaire</h3><textarea id="note" placeholder="Le moment fort, ce qui t'a marqué, ce qui t'a saoulé…">${esc(r.note||"")}</textarea>
   <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}
   <div class="dnav"><button class="btn" data-go="${prev?prev.n:""}" ${prev?"":"disabled"}>Mission précédente</button><button class="btn" data-go="${next?next.n:""}" ${next?"":"disabled"}>Suivante</button></div></div>`;
+  // ouverture : les blocs arrivent en cascade ; précédente/suivante : la fiche glisse dans le sens de la navigation
+  dr.dataset.fx=dir||"open";if(dir)dr.scrollTop=0;
+  [...dr.querySelector(".dbody").children].forEach((el,i)=>el.style.setProperty("--i",i));
   dr.classList.add("on");scrim.classList.add("on");$("#dx").focus();
 }
 function refreshDrawer(){
@@ -241,7 +244,7 @@ dr.addEventListener("click",e=>{
   if(b.id==="dx")return closeM();
   if(b.dataset.st!==undefined&&openId)return setTier(openId,b.dataset.st);
   if(b.dataset.sc){const r={...(R[openId]||{})},v=+b.dataset.sc;if(r.score===v)delete r.score;else r.score=v;return put(openId,r)}
-  if(b.dataset.go)return openM("m"+b.dataset.go);
+  if(b.dataset.go)return openM("m"+b.dataset.go,+b.dataset.go>BY[openId].n?"next":"prev");
 });
 scrim.addEventListener("click",()=>closeM());
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dr.classList.contains("on"))closeM()});
