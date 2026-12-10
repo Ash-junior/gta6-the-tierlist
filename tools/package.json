@@ -1,0 +1,11 @@
+{
+  "name": "gta6-tierlist-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "images": "node images.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.0"
+  }
+}

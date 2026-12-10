@@ -21,7 +21,7 @@
 
 <!-- Écran 1 : progression du joueur -->
 <section class="onb" id="onb" hidden aria-labelledby="onbt">
-  <img class="bgimg" src="img/hero.jpg" alt="" data-hide-on-error>
+  <img class="bgimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
   <div class="onbc">
     <div class="k">Avant de commencer</div>
     <h1 id="onbt">Où en es-tu dans l'histoire ?</h1>
@@ -39,12 +39,11 @@
 <!-- Écran 2 : le site -->
 <div id="app" hidden>
   <header class="hero">
-    <img class="heroimg" src="img/hero.jpg" alt="" data-hide-on-error>
+    <img class="heroimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
     <div class="band heroin wrap">
       <div>
         <div class="k">Tier list de fan</div>
         <h1>Les missions de GTA VI</h1>
-        <p>Glisse chaque mission dans un rang, donne-lui une note, compare avec tes potes.</p>
         <div class="where"><span id="where">Chapitre 1 en cours</span><button id="editp">Modifier ma progression</button></div>
       </div>
       <div class="prog" aria-live="polite">
@@ -67,9 +66,7 @@
       <div class="seg" id="who" aria-label="Personnage">
         <button data-w="" aria-pressed="true">Tous</button><button data-w="J" aria-pressed="false">Jason</button><button data-w="L" aria-pressed="false">Lucia</button><button data-w="JL" aria-pressed="false">Duo</button>
       </div>
-      <label class="chk"><input type="checkbox" id="blur"> Flouter les résumés</label>
       <button class="btn" id="auto" title="Place dans un rang chaque mission notée mais pas encore classée">Classer selon mes notes</button>
-      <button class="btn" id="copy">Copier ma tier list</button>
     </div>
   </div>
 

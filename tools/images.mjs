@@ -1,0 +1,205 @@
+/* Images du site : conversion en WebP des chapitres et des missions.
+ *
+ * Usage (depuis tools/) :  npm install   puis   npm run images
+ *   --force      re-télécharge et reconvertit tout
+ *   --convert    conversion seule, sans réseau (à partir du cache)
+ *
+ * Hero : déposer une image (jpg ou png, nom libre) dans img/hero/. Elle est rangée dans
+ *   tools/.cache/hero/ et remplacée par img/hero/hero.webp, 2400 px de large au plus.
+ * Chapitres : déposer <numéro>.jpg (ou .png) dans img/chapitres/. L'original est rangé dans
+ *   tools/.cache/chapitres/ et remplacé par img/chapitres/ch<numéro>.webp, 1280 px de large au plus.
+ * Missions : les originaux sont téléchargés depuis gta.wiki dans tools/.cache/missions/, puis
+ *   convertis en img/missions/<numéro>.webp, 960 px de large au plus.
+ * tools/.cache/ est ignoré par git et sert à reconvertir sans tout refaire.
+ * Une mission sans image retombe sur l'image du chapitre, puis sur l'illustration dessinée (voir js/app.js).
+ */
+import {mkdir, readdir, rename, rm, stat, utimes, writeFile} from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+import sharp from "sharp";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CACHE = path.join(ROOT, "tools/.cache/missions");
+const OUT = path.join(ROOT, "img/missions");
+const CH_CACHE = path.join(ROOT, "tools/.cache/chapitres");
+const CH_OUT = path.join(ROOT, "img/chapitres");
+const WIKI = "https://gta.wiki/images/";
+const HERO_CACHE = path.join(ROOT, "tools/.cache/hero");
+const HERO_OUT = path.join(ROOT, "img/hero");
+const WIDTH = 960, CH_WIDTH = 1280, HERO_WIDTH = 2400, QUALITY = 78, DELAY = 800;
+
+/* Numéro de mission -> fichier sur gta.wiki (page source : https://gta.wiki/w/GTA_VI_Story).
+   "*" = image générique (capture promo ou trailer), pas une vignette propre à la mission.
+   Absentes du wiki : 1, 24, 25, 39, 42, 46, 49, 58, 87. */
+const FILES = {
+  2:"GoneFishing-GTAVI-Thumbnail.png",
+  3:"GearUp-GTAVI-Thumbnail.png",
+  4:"JustAScratch-GTAVI-Thumbnail.png",
+  5:"GTAVITrailer2-GTAVI-SS11.jpg",                                    // *
+  6:"UnwantedAttention-GTAVI-Thumbnail.png",
+  7:"Pipework-GTAVI-Thumbnail.png",
+  8:"HeyArnold!-GTAVI-Thumbnail.png",
+  9:"IslandDreams-GTAVI-Thumbnail.png",
+  10:"Snake-GTAVI-LaunchTrailer.png",                                  // *
+  11:"ComingHome-GTAVI-Thumbnail.png",
+  12:"BuckMe-GTAVI-Thumbnail.png",
+  13:"CleanUpAfterDonnie-GTAVI-Thumbnail.png",
+  14:"DownToEarth-GTAVI-Thumbnail.png",
+  15:"ClearSkies-GTAVI-Thumbnail.png",
+  16:"OfficialScreenshots-GTAVI-PromotionalWebsite-JasonandLucia14.jpg", // *
+  17:"Swamped-GTAVI-Thumbnail.png",
+  18:"DonGone-GTAVI-Thumbnail.png",
+  19:"Recalibration-GTAVI-Thumbnail.png",
+  20:"TouristTrap-GTAVI-Thumbnail.png",
+  21:"HomeSweetHome-GTAVI-Thumbnail.jpg",
+  22:"DischargeTime-GTAVI-Thumbnail.jpg",
+  23:"WhatsInTheBag-GTAVI-Thumbnail.png",
+  26:"Girl'sTrip-GTAVI-Thumbnail.png",
+  27:"Moses-GTAVI-Thumbnail.png",
+  28:"DailyDriver-GTAVI-Thumbnail.png",
+  29:"SlamDunk-GTAVI-Thumbnail.png",
+  30:"BreakfastRun-GTAVI-Thumbnail.png",
+  31:"CoffeeBreak-GTAVI-Thumbnail.png",
+  32:"AfternoonDelight-GTAVI-Thumbnail.png",
+  33:"CheckingOut-GTAVI-Thumbnail.png",
+  34:"WelcomeToViceCity-GTAVI-Thumbnail.png",
+  35:"GTAVIAnExtendedLook-GTAVI-Montage2-SS7.jpg",                     // *
+  36:"MeetTheHeders-GTAVI-Thumbnail.png",
+  37:"DubiousProvenance-GTAVI-Thumbnail.png",
+  38:"MamiKnowsBest-GTAVI-Thumbnail.png",
+  40:"OfficialScreenshots-GTAVI-PromotionalWebsite-ViceCity20.jpg",   // *
+  41:"HereKittyKitty-GTAVI-CharlesTextPicture.png",                   // *
+  43:"OfficialScreenshots-GTAVI-PromotionalWebsite-RealDimez-SS3.jpg", // *
+  44:"BoobieTime-GTAVI-Thumbnail.png",
+  45:"FirstImpressions-GTAVI-Thumbnail.png",
+  47:"CrosstownTraffic-GTAVI-Thumbnail.png",
+  48:"CreditCheck-GTAVI-Thumbnail.png",
+  50:"SinfronteraNationalBank-GTAVI-Thumbnail.png",
+  51:"SecurityExpert-GTAVI-Thumbnail.png",
+  52:"RideorDie-GTAVI-Thumbnail.png",
+  53:"CompanyProtection-GTAVI-Thumbnail.png",
+  54:"GTAVILaunchTrailer-GTAVI-SS48.png",                              // *
+  55:"SafeWord-GTAVI-Thumbnail.png",
+  56:"Cooties-GTAVI-Thumbnail.png",
+  57:"BrickedUp-GTAVI-Thumbnail.png",
+  59:"TheCartelHeist-GTAVI-Thumbnail.png",
+  60:"OceanBeach-GTAVI-Thumbnail.png",
+  61:"AnotherLife-GTAVI-Thumbnail.png",
+  62:"CompanyCars-GTAVI-Thumbnail.png",
+  63:"LawyerUp-GTAVI-Thumbnail.png",
+  64:"PartyHard-GTAVI-Thumbnail.png",
+  65:"HeavyLifting-GTAVI-Thumbnail.png",
+  66:"Photo-Shoot-GTAVI-Thumbnail.png",
+  67:"MakingGainz-GTAVI-Thumbnail.png",
+  68:"WatchIt-GTAVI-Thumbnail.png",
+  69:"CashInjections-GTAVI-Thumbnail.png",
+  70:"AmateurHour-GTAVI-Thumbnail.png",
+  71:"DirtyWork-GTAVI-Thumbnail.png",
+  72:"TooMuchBaggage-GTAVI-Thumbnail.png",
+  73:"AdventuresInBabysitting-GTAVI-Thumbnail.png",
+  74:"FreshEvidence-GTAVI-Thumbnail.png",
+  75:"PowerPlay-GTAVI-Thumbnail.png",
+  76:"Child'splay-GTAVI-Thumbnail.png",
+  77:"Headliners-GTAVI-Thumbnail.png",
+  78:"CloseSurveilance-GTAVI-Thumbnail.png",
+  79:"DeliveryMethod-GTAVI-Thumbnail.png",
+  80:"TeamBuilding-GTAVI-Thumbnail.png",
+  81:"FullyCatered-GTAVI-Thumbnail.png",
+  82:"VCIATakedown-GTAVI-Thumbnail.png",
+  83:"Sunset-GTAVI-Thumbnail.png",
+  84:"StartingFromZero-GTAVI-Thumbnail.png",
+  85:"BirdInTheHand-GTAVI-Thumbnail.png",
+  86:"TakingLiberties-GTAVI-Thumbnail.png",
+  88:"DoggieBag-GTAVI-Thumbnail.png",
+  89:"OperationSavageGlory-GTAVI-Thumbnail.png",
+  90:"ProtectiveCustody-GTAVI-Thumbnail.png",
+  91:"TheEndOfTheRoad-GTAVI-Thumbnail.png",
+};
+
+const args = new Set(process.argv.slice(2));
+const FORCE = args.has("--force"), OFFLINE = args.has("--convert");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const size = async f => (await stat(f).catch(() => null))?.size || 0;
+const kb = b => (b / 1024).toFixed(0) + " Ko";
+const wikiUrl = f => WIKI + encodeURIComponent(f).replace(/'/g, "%27").replace(/!/g, "%21");
+const rawPath = (n, f) => path.join(CACHE, `${n}${path.extname(f).toLowerCase()}`);
+
+async function download(n, f) {
+  const out = rawPath(n, f);
+  if (!FORCE && await size(out)) return "cache";
+  if (OFFLINE) return "absent";
+  const res = await fetch(wikiUrl(f), {headers: {"User-Agent": "gta6-tierlist fan site (image fetch, one-off)"}});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!(res.headers.get("content-type") || "").startsWith("image/")) throw new Error(`pas une image (${res.headers.get("content-type")})`);
+  await writeFile(out, Buffer.from(await res.arrayBuffer()));
+  await sleep(DELAY);
+  return "ok";
+}
+
+// range un original déposé dans le cache, daté d'aujourd'hui pour forcer sa conversion
+async function intake(src, dst) {
+  await rename(src, dst);
+  await utimes(dst, new Date(), new Date());
+}
+
+async function convert(src, out, width) {
+  if (!FORCE && (await stat(out).catch(() => null))?.mtimeMs >= (await stat(src)).mtimeMs) return [await size(src), await size(out), false];
+  await sharp(src).resize({width, withoutEnlargement: true}).webp({quality: QUALITY, effort: 6}).toFile(out);
+  return [await size(src), await size(out), true];
+}
+
+await mkdir(CACHE, {recursive: true});
+await mkdir(OUT, {recursive: true});
+await mkdir(CH_CACHE, {recursive: true});
+await mkdir(HERO_CACHE, {recursive: true});
+
+let before = 0, after = 0, converted = 0;
+const failed = [];
+
+// hero : une seule image, la dernière déposée remplace la précédente dans le cache
+for (const x of await readdir(HERO_OUT)) {
+  if (/\.(jpe?g|png)$/i.test(x)) {
+    for (const old of await readdir(HERO_CACHE)) await rm(path.join(HERO_CACHE, old));
+    await intake(path.join(HERO_OUT, x), path.join(HERO_CACHE, "hero" + path.extname(x).toLowerCase()));
+  }
+}
+const [heroSrc] = await readdir(HERO_CACHE);
+if (heroSrc) {
+  const [a, b, done] = await convert(path.join(HERO_CACHE, heroSrc), path.join(HERO_OUT, "hero.webp"), HERO_WIDTH);
+  before += a; after += b; if (done) converted++;
+  console.log(`Hero  ${kb(a).padStart(8)} -> ${kb(b).padStart(7)}${done ? "" : "  (déjà à jour)"}\n`);
+}
+
+// chapitres : les originaux déposés dans img/chapitres/ passent dans le cache, puis tout le cache est converti
+for (const x of await readdir(CH_OUT)) {
+  if (/^(ch)?\d+\.(jpe?g|png)$/i.test(x)) await intake(path.join(CH_OUT, x), path.join(CH_CACHE, x.replace(/^ch/i, "").toLowerCase()));
+}
+console.log("Chapitres");
+for (const x of (await readdir(CH_CACHE)).sort()) {
+  const n = x.split(".")[0];
+  const [a, b, done] = await convert(path.join(CH_CACHE, x), path.join(CH_OUT, `ch${n}.webp`), CH_WIDTH);
+  before += a; after += b; if (done) converted++;
+  console.log(`${n.padStart(2)}  ${kb(a).padStart(8)} -> ${kb(b).padStart(7)}${done ? "" : "  (déjà à jour)"}`);
+}
+
+console.log("\nMissions");
+for (const [n, f] of Object.entries(FILES)) {
+  try {
+    const dl = await download(n, f);
+    if (dl === "absent") { failed.push(`${n} : pas dans le cache`); continue; }
+    const [a, b, done] = await convert(rawPath(n, f), path.join(OUT, `${n}.webp`), WIDTH);
+    before += a; after += b; if (done) converted++;
+    console.log(`${n.padStart(2)}  ${dl.padEnd(5)}  ${kb(a).padStart(8)} -> ${kb(b).padStart(7)}${done ? "" : "  (déjà à jour)"}`);
+  } catch (e) {
+    failed.push(`${n} : ${e.message} (${wikiUrl(f)})`);
+    console.log(`${n.padStart(2)}  ÉCHEC  ${e.message}`);
+  }
+}
+
+// signale les .webp qui ne correspondent plus à aucune mission de la liste
+const stale = (await readdir(OUT)).filter(x => x.endsWith(".webp") && !FILES[x.replace(".webp", "")]);
+
+console.log(`\n${Object.keys(FILES).length - failed.length}/${Object.keys(FILES).length} images de missions prêtes, ${converted} images converties au total.`);
+console.log(`Poids : ${kb(before)} en original -> ${kb(after)} en WebP (${before ? Math.round((1 - after / before) * 100) : 0} % de moins).`);
+if (stale.length) console.log(`Fichiers en trop dans img/missions/ : ${stale.join(", ")}`);
+if (failed.length) { console.log("\nÉchecs :\n  " + failed.join("\n  ")); process.exitCode = 1; }

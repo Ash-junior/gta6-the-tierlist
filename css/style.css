@@ -43,7 +43,6 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .heroin{position:relative;z-index:1;width:100%;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px}
 .hero .k{font-weight:700;font-size:15px;color:var(--sun)}
 .hero h1{font-size:clamp(38px,6vw,52px);margin:6px 0 8px}
-.hero p{margin:0;font-weight:600;font-size:17px;max-width:46ch}
 .prog{flex:0 1 340px}
 .prog .n{font:400 32px/1 Anton,sans-serif}.prog .n small{font:600 16px Barlow,sans-serif}
 .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}
@@ -52,16 +51,15 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .where button{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;min-height:40px;padding:0 14px;font-weight:600;font-size:14px}
 
 /* Chapitres */
-.chaps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(208px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+/* marge interne : le défilement horizontal rogne aussi en vertical, il faut de la place pour le survol et l'anneau de sélection */
+.chaps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(208px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 8px;margin:-10px -8px 0;scroll-padding-inline:8px}
 .chap{display:block;width:100%;text-align:left;padding:0;border:0;background:none;scroll-snap-align:start}
 .art{aspect-ratio:16/9;border-radius:14px;overflow:hidden;position:relative;transition:box-shadow .2s,transform .2s;background:var(--line)}
 .art svg,.art img,.dart svg,.dart img,.tipimg svg,.tipimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.chap:hover .art{transform:translateY(-2px)}
-.chap[aria-pressed=true] .art{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.chap:hover .art{transform:translateY(-4px);box-shadow:0 10px 22px rgba(0,0,0,.28)}
+.chap[aria-pressed=true] .art,.chap[aria-pressed=true]:hover .art{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
 .cap{padding:10px 2px 0}
-.cap span{font-size:13px;font-weight:700;color:var(--mute)}
-.cap b{display:block;font:400 22px/1.1 Anton,sans-serif;margin:2px 0}
-.cap small{font-size:14px;color:var(--mute)}
+.cap b{display:block;font:400 22px/1.1 Anton,sans-serif}
 .secth{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .secth h2{font-size:30px}
 .linkbtn{background:none;border:0;padding:8px 0;font-weight:700;color:var(--pink);min-height:44px}
@@ -72,8 +70,6 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:none;min-height:42px;padding:0 14px;font-weight:600;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.chk{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-height:44px;cursor:pointer}
-.chk input{width:20px;height:20px;accent-color:var(--pink)}
 @media(max-width:600px){.tools{position:static}}
 
 /* Tableau */
@@ -109,7 +105,6 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .tip p{margin:0 0 8px}
 .tip ul{margin:0;padding:8px 0 0;list-style:none;font-size:14px;border-top:1px solid rgba(255,255,255,.15)}
 .tip li{display:flex;gap:6px;align-items:baseline}.tip li svg{width:13px;height:13px;flex:none;color:var(--pink);transform:translateY(2px)}
-.blur{filter:blur(6px);user-select:none}
 
 /* Fiche mission */
 .scrim{position:fixed;inset:0;background:rgba(20,8,22,.45);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -122,7 +117,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .dk{font-size:14px;font-weight:700;color:var(--mute)}
 .dbody h2{font-size:clamp(30px,6vw,40px);margin:4px 0 10px}
 .dbody h3{font-family:Barlow,sans-serif;font-weight:700;font-size:15px;margin:22px 0 8px}
-.dsum{margin:0;font-size:17px}.dsum.blur{cursor:pointer}
+.dsum{margin:0;font-size:17px}
 .trow,.srow{display:flex;flex-wrap:wrap;gap:6px}
 .tb{min-width:48px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font:400 22px/1 Anton,sans-serif}
 .tb[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:var(--deep)}
@@ -136,7 +131,6 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:1.5px solid var(--
 .tag{font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-left:6px}
 .muted{color:var(--mute);font-size:15px;margin:0}
 .dnav{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
-.copybox{width:100%;min-height:260px;font-family:ui-monospace,monospace;font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--deep);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:90;opacity:0;transition:.2s;pointer-events:none;max-width:calc(100vw - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 

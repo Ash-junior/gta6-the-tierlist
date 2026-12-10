@@ -9,14 +9,14 @@ const TIERS=[["S","Culte"],["A","Excellente"],["B","Solide"],["C","Correcte"],["
 const WHO={J:"Jason",L:"Lucia",JL:"Jason & Lucia","":"Perso non précisé"};
 
 /* ---------- Stockage (localStorage) ---------- */
-const LK="gta6-tier-v1",PK="gta6-progress",BK="gta6-tier-v1-blur";
+const LK="gta6-tier-v1",PK="gta6-progress";
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){flash("Impossible d'enregistrer dans ce navigateur")}}
 };
 let R=store.get(LK,{});if(!R||typeof R!=="object")R={};
 let P=+store.get(PK,0)||0;          // 0 = pas encore répondu, 1..LAST = chapitre en cours, LAST+1 = histoire terminée
-const F={ch:0,who:"",q:"",blur:!!store.get(BK,false)};
+const F={ch:0,who:"",q:""};
 const maxCh=()=>Math.min(Math.max(P,1),LAST);
 const open=m=>m.ch<=maxCh();
 const saveR=()=>store.set(LK,R);
@@ -124,12 +124,12 @@ function chip(m){
   return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc}"><i>${m.n}</i><span>${esc(m.name)}</span>${m.songs.length?'<svg class="ic" aria-label="musique"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
 }
 function renderChaps(){
-  $("#chaps").innerHTML=CH.filter(c=>c.n<=maxCh()).map(c=>`<button class="chap" data-ch="${c.n}" aria-pressed="${F.ch===c.n}"><div class="art">${pic(c)}</div><div class="cap"><span>Chapitre ${c.n} · ${esc(c.p)}</span><b>${esc(c.t)}</b><small data-cnt="${c.n}"></small></div></button>`).join("");
+  $("#chaps").innerHTML=CH.filter(c=>c.n<=maxCh()).map(c=>`<button class="chap" data-ch="${c.n}" aria-pressed="${F.ch===c.n}"><div class="art">${pic(c)}</div><div class="cap"><b>${esc(c.t)}</b></div></button>`).join("");
 }
 function render(){
   $("#tiers").innerHTML=TIERS.map(([t,l])=>{
     const list=MS.filter(m=>R[m.id]?.tier===t&&vis(m)).sort((a,b)=>(R[a.id].o||0)-(R[b.id].o||0));
-    return `<div class="tier"><div class="tl" style="--tc:var(--t${t})"><b>${t}</b><small>${l}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")||'<span class="empty">Glisse une mission ici</span>'}</div></div>`;
+    return `<div class="tier"><div class="tl" style="--tc:var(--t${t})"><b>${t}</b><small>${l}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")}</div></div>`;
   }).join("");
   const pool=MS.filter(m=>!R[m.id]?.tier&&vis(m));
   $("#pool").innerHTML=pool.map(chip).join("")||'<span class="empty">Rien à classer avec ces filtres.</span>';
@@ -138,7 +138,6 @@ function render(){
   $("#pn").textContent=done;$("#pt").textContent=` / ${avail.length} missions classées`;
   $("#pb").style.width=(avail.length?done/avail.length*100:0)+"%";
   $("#where").textContent=P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
-  document.querySelectorAll("[data-cnt]").forEach(el=>{const ms=MS.filter(m=>m.ch===+el.dataset.cnt);el.textContent=`${ms.length} missions · ${ms.filter(m=>R[m.id]?.tier).length} classées`});
   document.querySelectorAll(".chap").forEach(b=>b.setAttribute("aria-pressed",F.ch===+b.dataset.ch));
   $("#allch").hidden=!F.ch;
 }
@@ -153,7 +152,7 @@ function setTier(id,t,o){const r={...(R[id]||{})};if(t){r.tier=t;r.o=o??Date.now
 const tip=$("#tip");let dragId=null;
 function showTip(c){
   const m=BY[c.dataset.id];if(!m||dragId)return;const r=R[m.id]||{};
-  tip.innerHTML=`<div class="tipimg">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}</div><h3>${esc(m.name)}</h3><p class="${F.blur?"blur":""}">${esc(m.s)}</p>${m.songs.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?" (signalé)":""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?"Rang "+r.tier:""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
+  tip.innerHTML=`<div class="tipimg">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}</div><h3>${esc(m.name)}</h3><p>${esc(m.s)}</p>${m.songs.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?" (signalé)":""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?"Rang "+r.tier:""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
   tip.classList.add("on");
   const b=c.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
   let top=b.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,b.top-h-8);
@@ -168,7 +167,7 @@ addEventListener("scroll",hideTip,{passive:true});
 
 /* ---------- Glisser-déposer ---------- */
 document.addEventListener("dragstart",e=>{const c=e.target.closest?.(".chip");if(!c)return;dragId=c.dataset.id;e.dataTransfer.setData("text/plain",dragId);e.dataTransfer.effectAllowed="move";c.classList.add("drag");hideTip()});
-document.addEventListener("dragend",()=>{dragId=null;document.querySelectorAll(".over,.drag").forEach(x=>x.classList.remove("over","drag"))});
+document.addEventListener("dragend",()=>{if(!dragId)return;dragId=null;hideTip();render()});
 document.addEventListener("dragover",e=>{const z=e.target.closest?.(".drop");if(!z||!dragId)return;e.preventDefault();document.querySelectorAll(".over").forEach(x=>x!==z&&x.classList.remove("over"));z.classList.add("over")});
 document.addEventListener("drop",e=>{
   const z=e.target.closest?.(".drop");if(!z||!dragId)return;e.preventDefault();
@@ -177,6 +176,8 @@ document.addEventListener("drop",e=>{
     const list=[...z.querySelectorAll(".chip")].map(c=>c.dataset.id).filter(x=>x!==id),i=list.indexOf(before.dataset.id);
     const cur=R[before.dataset.id]?.o??0,prev=i>0?(R[list[i-1]]?.o??cur-1000):cur-1000;o=(prev+cur)/2;
   }
+  // le rendu retire la puce glissée du DOM : son dragend n'arrivera jamais jusqu'au document
+  dragId=null;hideTip();
   setTier(id,t,o);
 });
 
@@ -192,7 +193,7 @@ function openM(id){
   const prev=MS.find(x=>x.n===m.n-1),next=MS.find(x=>x.n===m.n+1&&open(x));
   dr.innerHTML=`<div class="dart">${pic(c,m,true)}<button class="dx" id="dx" aria-label="Fermer">×</button></div><div class="dbody">
   <div class="dk">Chapitre ${m.ch} · ${esc(c.t)} · mission ${m.n} · ${WHO[m.w]}</div><h2>${esc(m.name)}</h2>
-  <p class="dsum ${F.blur?"blur":""}" id="dsum" ${F.blur?'title="Cliquer pour révéler"':""}>${esc(m.s)}</p>
+  <p class="dsum">${esc(m.s)}</p>
   <h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
   <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>
   <h3>Mon commentaire</h3><textarea id="note" placeholder="Le moment fort, ce qui t'a marqué, ce qui t'a saoulé…">${esc(r.note||"")}</textarea>
@@ -213,9 +214,8 @@ function closeM(silent){
 let noteT=null;
 dr.addEventListener("input",e=>{if(e.target.id!=="note")return;const id=openId,v=e.target.value;clearTimeout(noteT);noteT=setTimeout(()=>put(id,{...(R[id]||{}),note:v}),500)});
 dr.addEventListener("click",e=>{
-  const b=e.target.closest("button,p");if(!b)return;
+  const b=e.target.closest("button");if(!b)return;
   if(b.id==="dx")return closeM();
-  if(b.id==="dsum")return b.classList.remove("blur");
   if(b.dataset.st!==undefined&&openId)return setTier(openId,b.dataset.st);
   if(b.dataset.sc){const r={...(R[openId]||{})},v=+b.dataset.sc;if(r.score===v)delete r.score;else r.score=v;return put(openId,r)}
   if(b.dataset.go)return openM("m"+b.dataset.go);
@@ -231,16 +231,9 @@ document.addEventListener("click",e=>{
 });
 $("#allch").addEventListener("click",()=>{F.ch=0;render()});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim().toLowerCase();render()});
-$("#blur").checked=F.blur;
-$("#blur").addEventListener("change",e=>{F.blur=e.target.checked;store.set(BK,F.blur)});
 $("#auto").addEventListener("click",()=>{
   let n=0;MS.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+n;n++}});
   saveR();render();flash(n?`${n} mission${n>1?"s":""} placée${n>1?"s":""} selon ta note`:"Aucune mission notée en attente de rang");
-});
-$("#copy").addEventListener("click",()=>{
-  const txt="Ma tier list des missions de GTA VI\n\n"+TIERS.map(([t])=>{const l=MS.filter(m=>open(m)&&R[m.id]?.tier===t).sort((a,b)=>R[a.id].o-R[b.id].o);return `${t} : ${l.map(m=>m.name+(R[m.id].score?` (${R[m.id].score}/10)`:"")).join(", ")||"—"}`}).join("\n");
-  const fallback=()=>{openId=null;dr.innerHTML=`<div class="dbody"><button class="dx" style="position:static;float:right" id="dx" aria-label="Fermer">×</button><h2>Ta tier list</h2><p class="muted">Copie le texte ci-dessous.</p><textarea class="copybox" readonly>${esc(txt)}</textarea></div>`;dr.classList.add("on");scrim.classList.add("on");dr.querySelector("textarea").select()};
-  try{navigator.clipboard.writeText(txt).then(()=>flash("Tier list copiée"),fallback)}catch(e){fallback()}
 });
 $("#exp")?.addEventListener("click",()=>{
   const data={app:"gta6-tierlist",v:1,date:new Date().toLocaleDateString("fr-FR"),progress:P,ratings:R};

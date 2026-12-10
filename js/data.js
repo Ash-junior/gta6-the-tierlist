@@ -1,9 +1,10 @@
 /* Données du site — à modifier ici.
  *
  * IMAGES : déposer les fichiers dans /img en respectant ces noms (format réglable via IMG.ext) :
- *   img/hero.jpg                 image du hero (large, ~2400x1000)
- *   img/chapitres/ch1.jpg … ch5.jpg   une image par chapitre (16:9, ~1280x720)
- *   img/missions/1.jpg … 91.jpg  une image par mission, numéro = ordre dans l'histoire (16:9, ~960x540)
+ *   img/hero/hero.webp           image du hero (large, ~2400 px de large)
+ *   img/chapitres/ch1.webp … ch5.webp   une image par chapitre (16:9, ~1280x720)
+ *   img/missions/1.webp … 91.webp  une image par mission, numéro = ordre dans l'histoire (16:9, ~960x540)
+ *     -> générées par tools/images.mjs (déposer 1.jpg … 5.jpg dans img/chapitres/ ; missions téléchargées depuis gta.wiki)
  * Une image absente est remplacée automatiquement : mission -> image du chapitre -> illustration dessinée.
  *
  * MISSIONS : [numéro, nom, perso ("J", "L", "JL" ou ""), résumé, musiques?]
@@ -11,7 +12,7 @@
  * Les chapitres sont déduits du numéro de mission via CH[].last.
  */
 window.GTA={
-  IMG:{dir:"img",ext:"jpg"},
+  IMG:{dir:"img",ext:"webp"},
   CH:[
  {n:1,last:22,t:"Just Like Paradise",p:"Leonida Keys · Hamlet",k:"keys",cc:"#1f8f9a",c:["#62cfc6","#ffd9a0","#ffb35c","#1f8f9a","#0e3a3f"]},
  {n:2,last:33,t:"Paradise Lost",p:"Port Gellhorn",k:"motel",cc:"#b4532f",c:["#a9472f","#f6b26b","#ffe08a","#5a2e22","#2a1410"]},
