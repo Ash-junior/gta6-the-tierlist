@@ -4,6 +4,8 @@
  *   --force      re-télécharge et reconvertit tout
  *   --convert    conversion seule, sans réseau (à partir du cache)
  *
+ * Favicon : déposer un logo SVG (nom libre) dans img/favicon/. Il est rangé dans tools/.cache/favicon/
+ *   et donne favicon.svg, favicon-32.png (repli) et apple-touch-icon.png (180 px, sur fond sombre).
  * Hero : déposer une image (jpg ou png, nom libre) dans img/hero/. Elle est rangée dans
  *   tools/.cache/hero/ et remplacée par img/hero/hero.webp, 2400 px de large au plus.
  * Chapitres : déposer <numéro>.jpg (ou .png) dans img/chapitres/. L'original est rangé dans
@@ -13,7 +15,7 @@
  * tools/.cache/ est ignoré par git et sert à reconvertir sans tout refaire.
  * Une mission sans image retombe sur l'image du chapitre, puis sur l'illustration dessinée (voir js/app.js).
  */
-import {mkdir, readdir, rename, rm, stat, utimes, writeFile} from "node:fs/promises";
+import {mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import path from "node:path";
 import sharp from "sharp";
@@ -24,6 +26,8 @@ const OUT = path.join(ROOT, "img/missions");
 const CH_CACHE = path.join(ROOT, "tools/.cache/chapitres");
 const CH_OUT = path.join(ROOT, "img/chapitres");
 const WIKI = "https://gta.wiki/images/";
+const FAV_CACHE = path.join(ROOT, "tools/.cache/favicon");
+const FAV_OUT = path.join(ROOT, "img/favicon");
 const HERO_CACHE = path.join(ROOT, "tools/.cache/hero");
 const HERO_OUT = path.join(ROOT, "img/hero");
 const WIDTH = 960, CH_WIDTH = 1280, HERO_WIDTH = 2400, QUALITY = 78, DELAY = 800;
@@ -152,9 +156,31 @@ await mkdir(CACHE, {recursive: true});
 await mkdir(OUT, {recursive: true});
 await mkdir(CH_CACHE, {recursive: true});
 await mkdir(HERO_CACHE, {recursive: true});
+await mkdir(FAV_CACHE, {recursive: true});
 
 let before = 0, after = 0, converted = 0;
 const failed = [];
+
+// favicon : un seul logo, le dernier déposé remplace le précédent dans le cache
+for (const x of await readdir(FAV_OUT)) {
+  if (/\.svg$/i.test(x) && x !== "favicon.svg") {
+    for (const old of await readdir(FAV_CACHE)) await rm(path.join(FAV_CACHE, old));
+    await intake(path.join(FAV_OUT, x), path.join(FAV_CACHE, "logo.svg"));
+  }
+}
+if ((await readdir(FAV_CACHE)).length) {
+  const src = path.join(FAV_CACHE, "logo.svg"), svg = path.join(FAV_OUT, "favicon.svg");
+  if (FORCE || !((await stat(svg).catch(() => null))?.mtimeMs >= (await stat(src)).mtimeMs)) {
+    const clear = {r: 0, g: 0, b: 0, alpha: 0}, deep = {r: 0x1d, g: 0x0a, b: 0x1f, alpha: 1};
+    await writeFile(svg, await readFile(src));
+    await sharp(src, {density: 300}).resize(32, 32, {fit: "contain", background: clear}).png().toFile(path.join(FAV_OUT, "favicon-32.png"));
+    const logo = await sharp(src, {density: 300}).resize(148, 148, {fit: "contain", background: clear}).png().toBuffer();
+    await sharp({create: {width: 180, height: 180, channels: 4, background: deep}})
+      .composite([{input: logo, top: 16, left: 16}]).png().toFile(path.join(FAV_OUT, "apple-touch-icon.png"));
+    converted++;
+    console.log("Favicon  favicon.svg, favicon-32.png, apple-touch-icon.png\n");
+  } else console.log("Favicon  (déjà à jour)\n");
+}
 
 // hero : une seule image, la dernière déposée remplace la précédente dans le cache
 for (const x of await readdir(HERO_OUT)) {
