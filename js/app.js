@@ -129,6 +129,7 @@ function chip(m){
 function renderChaps(){
   $("#chaps").innerHTML=CH.filter(c=>c.n<=maxCh()).map(c=>`<button class="chap" data-ch="${c.n}" aria-pressed="${F.ch===c.n}"><div class="art">${pic(c)}</div><div class="cap"><b>${esc(c.t)}</b></div></button>`).join("");
   ready($("#chaps"));
+  $("#chf").innerHTML=`<option value="0">Tous les chapitres</option>`+CH.filter(c=>c.n<=maxCh()).map(c=>`<option value="${c.n}">Chapitre ${c.n} · ${esc(c.t)}</option>`).join("");
 }
 function render(){
   $("#tiers").innerHTML=TIERS.map(([t,l])=>{
@@ -148,6 +149,8 @@ function render(){
   $("#where").textContent=P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
   document.querySelectorAll(".chap").forEach(b=>b.setAttribute("aria-pressed",F.ch===+b.dataset.ch));
   $("#allch").hidden=!F.ch;
+  const cs=$("#chsel");$("#chf").value=F.ch;$("#chx").hidden=!F.ch;cs.classList.toggle("on",!!F.ch);
+  if(F.ch)cs.style.setProperty("--cc",CH[F.ch-1].cc);else cs.style.removeProperty("--cc");
 }
 
 function put(id,r,done){
@@ -274,6 +277,8 @@ document.addEventListener("click",e=>{
   const w=e.target.closest("#who button");if(w){F.who=w.dataset.w;document.querySelectorAll("#who button").forEach(x=>x.setAttribute("aria-pressed",x===w));return swap(render)}
 });
 $("#allch").addEventListener("click",()=>{F.ch=0;swap(render)});
+$("#chf").addEventListener("change",e=>{F.ch=+e.target.value;swap(render)});
+$("#chx").addEventListener("click",()=>{F.ch=0;swap(render);$("#chf").focus()});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim().toLowerCase();render()});
 $("#auto").addEventListener("click",()=>{
   const ids=[];MS.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+ids.length;ids.push(m.id)}});

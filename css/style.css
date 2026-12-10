@@ -90,6 +90,16 @@ img[data-ch].ok{opacity:1}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:none;min-height:42px;padding:0 14px;font-weight:600;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* filtre de chapitre : contour pointillé au repos, couleur du chapitre une fois actif, pour le distinguer du choix de perso */
+.chsel{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 12px;border-radius:999px;border:1.5px dashed var(--line);background:var(--card);position:relative;transition:background .2s,border-color .2s}
+.chsel i{flex:none;width:12px;height:12px;border-radius:4px;background:var(--cc,var(--line));transition:background .2s}
+.chsel select{appearance:none;border:0;background:none;min-height:42px;padding:0 26px 0 0;font-weight:600;font-size:15px;max-width:min(260px,60vw);text-overflow:ellipsis;cursor:pointer}
+.chsel select option{background:var(--card);color:var(--ink)}
+.chsel::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.chsel.on{border-style:solid;border-color:var(--cc);background:color-mix(in srgb,var(--cc) 18%,var(--card))}
+.chsel.on::after{display:none}
+.chsel.on select{padding-right:4px;font-weight:700}
+.chsel button{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:var(--cc);color:#fff;font-size:18px;line-height:1;display:grid;place-items:center}
 @media(max-width:600px){.tools{position:static}}
 
 /* Tableau */

@@ -69,6 +69,12 @@
       <div class="seg" id="who" aria-label="Personnage">
         <button data-w="" aria-pressed="true">Tous</button><button data-w="J" aria-pressed="false">Jason</button><button data-w="L" aria-pressed="false">Lucia</button><button data-w="JL" aria-pressed="false">Duo</button>
       </div>
+      <!-- filtre de chapitre : s'ajoute au perso et à la recherche, synchronisé avec les vignettes -->
+      <div class="chsel" id="chsel">
+        <i aria-hidden="true"></i>
+        <select id="chf" aria-label="Filtrer par chapitre"></select>
+        <button id="chx" hidden aria-label="Afficher tous les chapitres">×</button>
+      </div>
       <button class="btn" id="auto" title="Place dans un rang chaque mission notée mais pas encore classée">Classer selon mes notes</button>
     </div>
   </div>
