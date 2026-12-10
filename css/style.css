@@ -19,9 +19,14 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* View Transitions : les puces glissent ; les calques fixes gardent un nom pour rester au-dessus des puces en vol */
 ::view-transition-group(*){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-.onb,.hero{view-transition-name:hero} /* jamais affichés ensemble */
-:root.vt-screen::view-transition-group(hero),:root.vt-screen::view-transition-old(hero),:root.vt-screen::view-transition-new(hero){animation-duration:.6s}
-::view-transition-old(hero),::view-transition-new(hero){height:100%;object-fit:cover}
+/* écran de progression : rideau qui remonte pour révéler le site (et redescend pour revenir).
+   Uniquement du transform, calculé par le GPU ; z-index pour passer au-dessus des puces qui apparaissent */
+.onb{view-transition-name:onb}
+::view-transition-group(onb){z-index:10}
+::view-transition-old(onb){animation:curtainUp .55s cubic-bezier(.7,0,.3,1) both}
+::view-transition-new(onb){animation:curtainDown .55s cubic-bezier(.7,0,.3,1) both}
+@keyframes curtainUp{to{transform:translateY(-100%)}}
+@keyframes curtainDown{from{transform:translateY(-100%)}}
 .tools{view-transition-name:tools}.scrim{view-transition-name:scrim}.drawer{view-transition-name:drawer}.toast{view-transition-name:toast}
 
 /* Écran de progression */
@@ -51,11 +56,13 @@ button:disabled{opacity:.35;cursor:not-allowed}
 /* Hero */
 .hero{position:relative;min-height:clamp(320px,52vh,560px);display:flex;align-items:flex-end;background:linear-gradient(160deg,#ff3d7f,#ff8a3d 70%,#ffbf3c);color:#fff;overflow:hidden}
 .heroimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* zoom très lent façon carte postale (Ken Burns), sur le hero et l'écran de progression */
-.heroimg,.onb .bgimg{animation:kb 24s ease-in-out infinite alternate}
-@keyframes kb{to{transform:scale(1.08) translate(-1%,-1.5%)}}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(22,8,26,.9),rgba(22,8,26,.25) 60%,transparent)}
-.heroin{position:relative;z-index:1;width:100%;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px}
+/* lueur de coucher de soleil : halos rose et orangé qui dérivent lentement sur l'image fixe.
+   Dégradés flous, sans détail : le mouvement reste doux, et seuls transform/opacity sont animés.
+   Ordre : image < lueur < voile sombre < texte */
+.hero::before{content:"";position:absolute;inset:-15%;z-index:1;pointer-events:none;background:radial-gradient(ellipse 40% 55% at 72% 28%,rgba(255,138,61,.5),transparent 70%),radial-gradient(ellipse 35% 50% at 28% 40%,rgba(255,61,127,.4),transparent 70%);animation:glow 14s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes glow{from{opacity:.45;transform:translateX(-6%)}to{opacity:1;transform:translateX(6%)}}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(22,8,26,.9),rgba(22,8,26,.25) 60%,transparent)}
+.heroin{position:relative;z-index:2;width:100%;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px}
 .hero .k{font-weight:700;font-size:15px;color:var(--sun)}
 .hero h1{font-size:clamp(38px,6vw,52px);margin:6px 0 8px}
 .prog{flex:0 1 340px}

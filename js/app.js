@@ -99,13 +99,12 @@ function paintStep(dir){
 }
 function showOnb(){step=P||1;paintStep();$("#app").hidden=true;$("#onb").hidden=false;closeM(true);hideTip();scrollTo(0,0);$("#sp").focus()}
 function setProgress(v){P=v;store.set(PK,P);F.ch=0;$("#onb").hidden=true;$("#app").hidden=false;scrollTo(0,0);renderChaps();render()}
-// l'écran de progression se replie en hero (et inversement) : les deux portent le même nom de transition
-function swapScreens(fn){const h=document.documentElement;h.classList.add("vt-screen");swap(fn,()=>h.classList.remove("vt-screen"))}
+// l'écran de progression part ou revient comme un rideau (voir .onb dans style.css)
 $("#sm").addEventListener("click",()=>{if(step>1){step--;paintStep("dn")}});
 $("#sp").addEventListener("click",()=>{if(step<=LAST){step++;paintStep("up")}});
-$("#sgo").addEventListener("click",()=>swapScreens(()=>setProgress(step)));
-$("#sdone").addEventListener("click",()=>swapScreens(()=>setProgress(LAST+1)));
-$("#editp").addEventListener("click",()=>swapScreens(showOnb));
+$("#sgo").addEventListener("click",()=>swap(()=>setProgress(step)));
+$("#sdone").addEventListener("click",()=>swap(()=>setProgress(LAST+1)));
+$("#editp").addEventListener("click",()=>swap(showOnb));
 document.addEventListener("keydown",e=>{
   if($("#onb").hidden)return;
   if(e.key==="ArrowLeft"||e.key==="-"){$("#sm").click();e.preventDefault()}
