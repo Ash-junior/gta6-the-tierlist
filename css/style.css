@@ -139,9 +139,9 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .sb{transition:background .15s,border-color .15s,color .15s;transition-delay:calc(var(--i,0)*12ms)}
 .sb:has(~.sb[aria-pressed=true]){background:color-mix(in srgb,var(--ink) 16%,var(--bg))}
 @media(hover:hover){
-  .srow:hover .sb{background:var(--bg);color:var(--ink);border-color:var(--line)}
-  .srow .sb:has(~.sb:hover){background:color-mix(in srgb,var(--pink) 22%,var(--bg));border-color:var(--pink)}
-  .srow .sb:hover{background:var(--pink);border-color:var(--pink);color:var(--deep)}
+  .srow:has(.sb:hover) .sb{background:var(--bg);color:var(--ink);border-color:var(--line)}
+  .srow:has(.sb:hover) .sb:has(~.sb:hover){background:color-mix(in srgb,var(--pink) 22%,var(--bg));border-color:var(--pink)}
+  .srow:has(.sb:hover) .sb:hover{background:var(--pink);border-color:var(--pink);color:var(--deep)}
 }
 .tb[aria-pressed=true],.sb[aria-pressed=true]{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{50%{transform:scale(1.15)}}

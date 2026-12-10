@@ -176,7 +176,8 @@ function showTip(c){
 const hideTip=()=>tip.classList.remove("on");
 document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const c=e.target.closest?.(".chip");if(c)showTip(c)});
 document.addEventListener("pointerout",e=>{const c=e.target.closest?.(".chip");if(c&&!c.contains(e.relatedTarget))hideTip()});
-document.addEventListener("focusin",e=>{const c=e.target.closest?.(".chip");if(c)showTip(c)});
+// clavier seulement : le focus rendu à la puce à la fermeture de la fiche ne doit pas rouvrir l'info-bulle
+document.addEventListener("focusin",e=>{const c=e.target.closest?.(".chip");if(c&&c.matches(":focus-visible"))showTip(c)});
 document.addEventListener("focusout",e=>{if(e.target.closest?.(".chip"))hideTip()});
 addEventListener("scroll",hideTip,{passive:true});
 
