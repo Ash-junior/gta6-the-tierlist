@@ -143,7 +143,7 @@ function render(){
 }
 
 function put(id,r,done){
-  if(!r.tier&&!r.score&&!(r.note||"").trim())delete R[id];else R[id]=r;
+  if(!r.tier&&!r.score)delete R[id];else R[id]=r;
   saveR();if(done)swap(render,done);else render();if(openId===id)refreshDrawer();
 }
 function setTier(id,t,o){const r={...(R[id]||{})};if(t){r.tier=t;r.o=o??Date.now()}else{delete r.tier;delete r.o}put(id,r,()=>t&&land([id]))}
@@ -220,7 +220,6 @@ function openM(id,dir){
   <p class="dsum">${esc(m.s)}</p>
   <h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
   <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>
-  <h3>Mon commentaire</h3><textarea id="note" placeholder="Le moment fort, ce qui t'a marqué, ce qui t'a saoulé…">${esc(r.note||"")}</textarea>
   <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}
   <div class="dnav"><button class="btn" data-go="${prev?prev.n:""}" ${prev?"":"disabled"}>Mission précédente</button><button class="btn" data-go="${next?next.n:""}" ${next?"":"disabled"}>Suivante</button></div></div>`;
   // ouverture : les blocs arrivent en cascade ; précédente/suivante : la fiche glisse dans le sens de la navigation
@@ -238,8 +237,6 @@ function closeM(silent){
   dr.classList.remove("on");scrim.classList.remove("on");const last=openId;openId=null;
   if(!silent){const c=document.querySelector(`.chip[data-id="${last}"]`);if(c)c.focus()}
 }
-let noteT=null;
-dr.addEventListener("input",e=>{if(e.target.id!=="note")return;const id=openId,v=e.target.value;clearTimeout(noteT);noteT=setTimeout(()=>put(id,{...(R[id]||{}),note:v}),500)});
 dr.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.id==="dx")return closeM();
@@ -278,7 +275,6 @@ $("#imp")?.addEventListener("change",async e=>{
       const r={};
       if(TIERS.some(([t])=>t===v.tier)){r.tier=v.tier;r.o=+v.o||Date.now()}
       if(Number.isInteger(v.score)&&v.score>=1&&v.score<=10)r.score=v.score;
-      if(typeof v.note==="string"&&v.note.trim())r.note=v.note.slice(0,4000);
       if(Object.keys(r).length)clean[k]=r;
     }
     R=clean;saveR();
