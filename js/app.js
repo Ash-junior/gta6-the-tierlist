@@ -125,6 +125,7 @@ function chip(m){
 }
 function renderChaps(){
   $("#chaps").innerHTML=CH.filter(c=>c.n<=maxCh()).map(c=>`<button class="chap" data-ch="${c.n}" aria-pressed="${F.ch===c.n}"><div class="art">${pic(c)}</div><div class="cap"><b>${esc(c.t)}</b></div></button>`).join("");
+  ready($("#chaps"));
 }
 function render(){
   $("#tiers").innerHTML=TIERS.map(([t,l])=>{
@@ -135,7 +136,7 @@ function render(){
   $("#pool").innerHTML=pool.map(chip).join("")||'<span class="empty">Rien à classer avec ces filtres.</span>';
   $("#poolN").textContent=pool.length;
   const avail=MS.filter(open),done=avail.filter(m=>R[m.id]?.tier).length;
-  $("#pn").textContent=done;$("#pt").textContent=` / ${avail.length} missions classées`;
+  countTo($("#pn"),done);$("#pt").textContent=` / ${avail.length} missions classées`;
   $("#pb").style.width=(avail.length?done/avail.length*100:0)+"%";
   $("#where").textContent=P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
   document.querySelectorAll(".chap").forEach(b=>b.setAttribute("aria-pressed",F.ch===+b.dataset.ch));
@@ -162,15 +163,27 @@ function land(ids){
     c.closest(".tier")?.querySelector(".tl").classList.add("got");
   });
 }
+// le compteur de missions classées défile jusqu'à sa nouvelle valeur (même durée que la barre)
+function countTo(el,v){
+  const from=+el.textContent||0;cancelAnimationFrame(el._raf);
+  if(from===v||calm.matches){el.textContent=v;return}
+  const live=el.closest("[aria-live]"),t0=performance.now();live?.setAttribute("aria-busy","true");
+  const step=t=>{const k=Math.min(1,(t-t0)/400);el.textContent=Math.round(from+(v-from)*(1-(1-k)**3));if(k<1)el._raf=requestAnimationFrame(step);else live?.removeAttribute("aria-busy")};
+  el._raf=requestAnimationFrame(step);
+}
+// images : fondu à l'arrivée, sauf celles déjà en cache qui s'affichent tout de suite
+const ready=root=>root.querySelectorAll("img[data-ch]").forEach(i=>i.complete&&i.naturalWidth&&i.classList.add("ok"));
+document.addEventListener("load",e=>{const t=e.target;if(t instanceof HTMLImageElement&&t.dataset.ch)t.classList.add("ok")},true);
 
 /* ---------- Info-bulle au survol ---------- */
 const tip=$("#tip");let dragId=null;
 function showTip(c){
   const m=BY[c.dataset.id];if(!m||dragId)return;const r=R[m.id]||{};
   tip.innerHTML=`<div class="tipimg">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}</div><h3>${esc(m.name)}</h3><p>${esc(m.s)}</p>${m.songs.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?" (signalé)":""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?"Rang "+r.tier:""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
-  tip.classList.add("on");
+  ready(tip);tip.classList.add("on");
   const b=c.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
   let top=b.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,b.top-h-8);
+  tip.toggleAttribute("data-up",top<b.top); // au-dessus de la puce : elle sort vers le haut
   tip.style.left=Math.min(Math.max(8,b.left),innerWidth-w-8)+"px";tip.style.top=top+"px";
 }
 const hideTip=()=>tip.classList.remove("on");
@@ -223,7 +236,7 @@ function openM(id,dir){
   <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}
   <div class="dnav"><button class="btn" data-go="${prev?prev.n:""}" ${prev?"":"disabled"}>Mission précédente</button><button class="btn" data-go="${next?next.n:""}" ${next?"":"disabled"}>Suivante</button></div></div>`;
   // ouverture : les blocs arrivent en cascade ; précédente/suivante : la fiche glisse dans le sens de la navigation
-  dr.dataset.fx=dir||"open";if(dir)dr.scrollTop=0;
+  dr.dataset.fx=dir||"open";if(dir)dr.scrollTop=0;ready(dr);
   [...dr.querySelector(".dbody").children].forEach((el,i)=>el.style.setProperty("--i",i));
   dr.classList.add("on");scrim.classList.add("on");$("#dx").focus();
 }
