@@ -259,28 +259,6 @@ $("#auto").addEventListener("click",()=>{
   const ids=[];MS.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+ids.length;ids.push(m.id)}});
   const n=ids.length;saveR();swap(render,()=>land(ids));flash(n?`${n} mission${n>1?"s":""} placée${n>1?"s":""} selon ta note`:"Aucune mission notée en attente de rang");
 });
-$("#exp")?.addEventListener("click",()=>{
-  const data={app:"gta6-tierlist",v:1,date:new Date().toLocaleDateString("fr-FR"),progress:P,ratings:R};
-  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-  const a=document.createElement("a");a.href=url;a.download="tierlist-gta6.json";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
-});
-$("#imp")?.addEventListener("change",async e=>{
-  const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{
-    const d=JSON.parse(await f.text());if(!d||typeof d.ratings!=="object")throw new Error();
-    const clean={};
-    for(const [k,v] of Object.entries(d.ratings)){
-      if(!BY[k]||!v||typeof v!=="object")continue;
-      const r={};
-      if(TIERS.some(([t])=>t===v.tier)){r.tier=v.tier;r.o=+v.o||Date.now()}
-      if(Number.isInteger(v.score)&&v.score>=1&&v.score<=10)r.score=v.score;
-      if(Object.keys(r).length)clean[k]=r;
-    }
-    R=clean;saveR();
-    render();flash(`Import réussi : ${Object.keys(clean).length} missions`);
-  }catch(err){flash("Fichier invalide")}
-});
 const rs=$("#reset");let rsT=null;
 rs?.addEventListener("click",()=>{
   if(!rs.dataset.arm){rs.dataset.arm="1";rs.textContent="Confirmer l'effacement";rsT=setTimeout(()=>{delete rs.dataset.arm;rs.textContent="Tout effacer"},4000);return}
