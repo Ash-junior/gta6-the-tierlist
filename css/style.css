@@ -27,7 +27,8 @@ button:disabled{opacity:.35;cursor:not-allowed}
 /* Écran de progression */
 .onb{min-height:100vh;min-height:100dvh;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(160deg,#ff3d7f,#ff8a3d 70%,#ffbf3c);color:#fff;padding:24px 16px}
 .onb .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.onb::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(22,8,26,.88),rgba(22,8,26,.45))}
+/* voile plus dense au centre, derrière le texte, pour garder l'image visible sur les bords */
+.onb::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(22,8,26,.78),rgba(22,8,26,.35)),linear-gradient(to top,rgba(22,8,26,.85),rgba(22,8,26,.4))}
 .onbc{position:relative;z-index:1;text-align:center;max-width:560px}
 .onbc .k{font-weight:700;font-size:15px;color:var(--sun)}
 .onbc h1{font-size:clamp(36px,7vw,52px);margin:8px 0 12px}
