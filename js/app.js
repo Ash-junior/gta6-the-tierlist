@@ -242,13 +242,13 @@ $("#copy").addEventListener("click",()=>{
   const fallback=()=>{openId=null;dr.innerHTML=`<div class="dbody"><button class="dx" style="position:static;float:right" id="dx" aria-label="Fermer">×</button><h2>Ta tier list</h2><p class="muted">Copie le texte ci-dessous.</p><textarea class="copybox" readonly>${esc(txt)}</textarea></div>`;dr.classList.add("on");scrim.classList.add("on");dr.querySelector("textarea").select()};
   try{navigator.clipboard.writeText(txt).then(()=>flash("Tier list copiée"),fallback)}catch(e){fallback()}
 });
-$("#exp").addEventListener("click",()=>{
+$("#exp")?.addEventListener("click",()=>{
   const data={app:"gta6-tierlist",v:1,date:new Date().toLocaleDateString("fr-FR"),progress:P,ratings:R};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download="tierlist-gta6.json";document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);
 });
-$("#imp").addEventListener("change",async e=>{
+$("#imp")?.addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{
     const d=JSON.parse(await f.text());if(!d||typeof d.ratings!=="object")throw new Error();
@@ -266,7 +266,7 @@ $("#imp").addEventListener("change",async e=>{
   }catch(err){flash("Fichier invalide")}
 });
 const rs=$("#reset");let rsT=null;
-rs.addEventListener("click",()=>{
+rs?.addEventListener("click",()=>{
   if(!rs.dataset.arm){rs.dataset.arm="1";rs.textContent="Confirmer l'effacement";rsT=setTimeout(()=>{delete rs.dataset.arm;rs.textContent="Tout effacer"},4000);return}
   clearTimeout(rsT);delete rs.dataset.arm;rs.textContent="Tout effacer";
   R={};saveR();render();flash("Classement effacé");
