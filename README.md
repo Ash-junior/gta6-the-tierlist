@@ -1,0 +1,10 @@
+# Tier list des missions de GTA VI
+
+Un site basique pour noter et classer en tier list les missions de l'histoire de GTA VI.
+
+## Sources
+
+- Missions : [GamesFuze](https://gamesfuze.com/gta-6-wiki/missions/), [Dexerto](https://www.dexerto.com/wikis/gta-6/mission-list/)
+- Musiques : [BeneathSong](https://www.beneathsong.com/blog/gta-6-mission-songs/), [GTA 6 Mission Passed](https://gta6missionpassed.com/blogs/news/gta-6-soundtrack), [GTA6Songs](https://gta6songs.com/moments/)
+
+Site de fan non officiel, non affilié à Rockstar Games ni à Take-Two Interactive.

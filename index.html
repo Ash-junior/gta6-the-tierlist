@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tier list des missions de GTA VI</title>
+<meta name="description" content="Note et classe en tier list les missions de l'histoire de GTA VI, sans spoiler : le site n'affiche que les chapitres que tu as atteints.">
+<meta name="theme-color" content="#ff3d7f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="palm" viewBox="-40 -100 80 100"><path d="M0 0C5-30-7-58 2-90" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><g fill="currentColor"><path d="M2-90Q-22-104-40-80Q-20-93 2-87Z"/><path d="M2-90Q26-104 40-78Q22-93 2-87Z"/><path d="M2-90Q-8-112-30-108Q-8-102 2-88Z"/><path d="M2-90Q14-114 34-104Q12-100 2-88Z"/><path d="M2-90Q-30-86-34-58Q-22-80 2-86Z"/><path d="M2-90Q32-86 34-60Q22-80 2-86Z"/></g></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path fill="currentColor" d="M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V6.3L9 7.6z"/></symbol>
+</svg>
+
+<noscript><p class="band">Ce site a besoin de JavaScript pour fonctionner.</p></noscript>
+
+<!-- Écran 1 : progression du joueur -->
+<section class="onb" id="onb" hidden aria-labelledby="onbt">
+  <img class="bgimg" src="img/hero.jpg" alt="" data-hide-on-error>
+  <div class="onbc">
+    <div class="k">Avant de commencer</div>
+    <h1 id="onbt">Où en es-tu dans l'histoire ?</h1>
+    <p>Le site cache tout ce qui vient après ton chapitre actuel. Aucune mission, aucun titre de chapitre suivant ne sera affiché.</p>
+    <div class="stepper">
+      <button id="sm" aria-label="Chapitre précédent">−</button>
+      <div class="stepval" aria-live="polite"><small id="svl">Chapitre</small><b id="svn">1</b></div>
+      <button id="sp" aria-label="Chapitre suivant">+</button>
+    </div>
+    <button class="onbgo" id="sgo">C'est parti</button>
+    <button class="onbalt" id="sdone">J'ai terminé l'histoire</button>
+  </div>
+</section>
+
+<!-- Écran 2 : le site -->
+<div id="app" hidden>
+  <header class="hero">
+    <img class="heroimg" src="img/hero.jpg" alt="" data-hide-on-error>
+    <div class="band heroin wrap">
+      <div>
+        <div class="k">Tier list de fan</div>
+        <h1>Les missions de GTA VI</h1>
+        <p>Glisse chaque mission dans un rang, donne-lui une note, compare avec tes potes.</p>
+        <div class="where"><span id="where">Chapitre 1 en cours</span><button id="editp">Modifier ma progression</button></div>
+      </div>
+      <div class="prog" aria-live="polite">
+        <div class="n"><span id="pn">0</span><small id="pt"> / 0 missions classées</small></div>
+        <div class="bar"><i id="pb"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="band" style="padding-bottom:8px">
+    <div class="wrap">
+      <div class="secth"><h2>Chapitres</h2><button class="linkbtn" id="allch" hidden>Voir tous mes chapitres</button></div>
+      <div class="chaps" id="chaps"></div>
+    </div>
+  </section>
+
+  <div class="band" style="padding-block:0">
+    <div class="wrap tools" role="toolbar" aria-label="Filtres et actions">
+      <input class="search" id="q" type="search" placeholder="Chercher une mission, un perso, un son…" aria-label="Chercher une mission">
+      <div class="seg" id="who" aria-label="Personnage">
+        <button data-w="" aria-pressed="true">Tous</button><button data-w="J" aria-pressed="false">Jason</button><button data-w="L" aria-pressed="false">Lucia</button><button data-w="JL" aria-pressed="false">Duo</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="blur"> Flouter les résumés</label>
+      <button class="btn" id="auto" title="Place dans un rang chaque mission notée mais pas encore classée">Classer selon mes notes</button>
+      <button class="btn" id="copy">Copier ma tier list</button>
+    </div>
+  </div>
+
+  <main class="band" style="padding-top:8px">
+    <div class="wrap">
+      <div class="board" id="tiers"></div>
+      <div class="poolh"><h2>À classer (<span id="poolN">0</span>)</h2><p>Survole une mission pour son résumé, clique pour la noter.</p></div>
+      <div class="drop pool" id="pool" data-t=""></div>
+      <div class="savebar">
+        <p>Ton classement est enregistré dans ce navigateur uniquement. Exporte-le pour le garder ou le passer sur un autre appareil.</p>
+        <button class="btn" id="exp">Exporter</button>
+        <label class="btn" style="cursor:pointer">Importer<input type="file" id="imp" accept="application/json,.json" hidden></label>
+        <button class="btn warn" id="reset">Tout effacer</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="band">
+    <div class="wrap">
+      <div class="fgrid">
+        <div>
+          <h3>Liste et résumés des missions</h3>
+          <ul>
+            <li><a href="https://gamesfuze.com/gta-6-wiki/missions/" target="_blank" rel="noopener">GamesFuze : liste des missions de GTA 6</a></li>
+            <li><a href="https://www.dexerto.com/wikis/gta-6/mission-list/" target="_blank" rel="noopener">Dexerto : GTA 6 mission list</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Musiques des missions</h3>
+          <ul>
+            <li><a href="https://www.beneathsong.com/blog/gta-6-mission-songs/" target="_blank" rel="noopener">BeneathSong : GTA 6 mission songs</a></li>
+            <li><a href="https://gta6missionpassed.com/blogs/news/gta-6-soundtrack" target="_blank" rel="noopener">GTA 6 Mission Passed : GTA 6 soundtrack</a></li>
+            <li><a href="https://gta6songs.com/moments/" target="_blank" rel="noopener">GTA6Songs : songs by mission</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>À savoir</h3>
+          <ul>
+            <li>Résumés réécrits pour ce site, sans détails de fin.</li>
+            <li>Musiques « signalé » : relevées mais pas encore confirmées.</li>
+            <li>Le découpage des missions varie un peu d'un guide à l'autre.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="legal">Site de fan non officiel, sans but commercial, non affilié à Rockstar Games ni à Take-Two Interactive. Grand Theft Auto VI, ses images et ses noms appartiennent à leurs propriétaires respectifs.</p>
+    </div>
+  </footer>
+</div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Détail de la mission"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
