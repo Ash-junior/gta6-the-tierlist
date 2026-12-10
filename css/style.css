@@ -19,6 +19,9 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* View Transitions : les puces glissent ; les calques fixes gardent un nom pour rester au-dessus des puces en vol */
 ::view-transition-group(*){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+.onb,.hero{view-transition-name:hero} /* jamais affichés ensemble */
+:root.vt-screen::view-transition-group(hero),:root.vt-screen::view-transition-old(hero),:root.vt-screen::view-transition-new(hero){animation-duration:.6s}
+::view-transition-old(hero),::view-transition-new(hero){height:100%;object-fit:cover}
 .tools{view-transition-name:tools}.scrim{view-transition-name:scrim}.drawer{view-transition-name:drawer}.toast{view-transition-name:toast}
 
 /* Écran de progression */
@@ -36,6 +39,11 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .stepval small{display:block;font-weight:700;font-size:15px;opacity:.85;min-height:1.4em}
 .stepval b{display:block;font:400 clamp(64px,14vw,104px)/1 Anton,sans-serif}
 .stepval b.txt{font-size:clamp(34px,8vw,48px);line-height:2.1}
+/* le chiffre défile comme un compteur mécanique : il arrive par le bas avec +, par le haut avec − */
+.stepval b.up{animation:rollup .28s cubic-bezier(.2,.8,.2,1)}
+.stepval b.dn{animation:rolldn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes rollup{from{transform:translateY(40%);opacity:0}}
+@keyframes rolldn{from{transform:translateY(-40%);opacity:0}}
 .onbgo{min-height:52px;padding:0 32px;border-radius:999px;border:0;background:var(--pink);color:var(--deep);font-weight:700;font-size:17px}
 .onbalt{display:block;margin:16px auto 0;background:none;border:0;color:#fff;opacity:.85;text-decoration:underline;font-weight:600;min-height:44px}
 

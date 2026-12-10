@@ -90,19 +90,22 @@ function art(c){
 
 /* ---------- Écran de progression ---------- */
 let step=1;
-function paintStep(){
+function paintStep(dir){
   const done=step>LAST;
   $("#svl").textContent=done?"":"Chapitre";
   const n=$("#svn");n.textContent=done?"Histoire terminée":String(step);n.className=done?"txt":"";
+  if(dir){void n.offsetWidth;n.classList.add(dir)} // relance le défilement du chiffre à chaque clic
   $("#sm").disabled=step<=1;$("#sp").disabled=done;
 }
 function showOnb(){step=P||1;paintStep();$("#app").hidden=true;$("#onb").hidden=false;closeM(true);hideTip();scrollTo(0,0);$("#sp").focus()}
 function setProgress(v){P=v;store.set(PK,P);F.ch=0;$("#onb").hidden=true;$("#app").hidden=false;scrollTo(0,0);renderChaps();render()}
-$("#sm").addEventListener("click",()=>{if(step>1){step--;paintStep()}});
-$("#sp").addEventListener("click",()=>{if(step<=LAST){step++;paintStep()}});
-$("#sgo").addEventListener("click",()=>setProgress(step));
-$("#sdone").addEventListener("click",()=>setProgress(LAST+1));
-$("#editp").addEventListener("click",showOnb);
+// l'écran de progression se replie en hero (et inversement) : les deux portent le même nom de transition
+function swapScreens(fn){const h=document.documentElement;h.classList.add("vt-screen");swap(fn,()=>h.classList.remove("vt-screen"))}
+$("#sm").addEventListener("click",()=>{if(step>1){step--;paintStep("dn")}});
+$("#sp").addEventListener("click",()=>{if(step<=LAST){step++;paintStep("up")}});
+$("#sgo").addEventListener("click",()=>swapScreens(()=>setProgress(step)));
+$("#sdone").addEventListener("click",()=>swapScreens(()=>setProgress(LAST+1)));
+$("#editp").addEventListener("click",()=>swapScreens(showOnb));
 document.addEventListener("keydown",e=>{
   if($("#onb").hidden)return;
   if(e.key==="ArrowLeft"||e.key==="-"){$("#sm").click();e.preventDefault()}
