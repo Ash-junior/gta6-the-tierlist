@@ -121,7 +121,7 @@ function vis(m){
 }
 function chip(m){
   const r=R[m.id]||{};
-  return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc}"><i>${m.n}</i><span>${esc(m.name)}</span>${m.songs.length?'<svg class="ic" aria-label="musique"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
+  return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc};view-transition-name:${m.id}"><i>${m.n}</i><span>${esc(m.name)}</span>${m.songs.length?'<svg class="ic" aria-label="musique"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
 }
 function renderChaps(){
   $("#chaps").innerHTML=CH.filter(c=>c.n<=maxCh()).map(c=>`<button class="chap" data-ch="${c.n}" aria-pressed="${F.ch===c.n}"><div class="art">${pic(c)}</div><div class="cap"><b>${esc(c.t)}</b></div></button>`).join("");
@@ -129,7 +129,7 @@ function renderChaps(){
 function render(){
   $("#tiers").innerHTML=TIERS.map(([t,l])=>{
     const list=MS.filter(m=>R[m.id]?.tier===t&&vis(m)).sort((a,b)=>(R[a.id].o||0)-(R[b.id].o||0));
-    return `<div class="tier"><div class="tl" style="--tc:var(--t${t})"><b>${t}</b><small>${l}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")}</div></div>`;
+    return `<div class="tier" style="--tc:var(--t${t})"><div class="tl"><b>${t}</b><small>${l}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")}</div></div>`;
   }).join("");
   const pool=MS.filter(m=>!R[m.id]?.tier&&vis(m));
   $("#pool").innerHTML=pool.map(chip).join("")||'<span class="empty">Rien à classer avec ces filtres.</span>';
@@ -142,11 +142,26 @@ function render(){
   $("#allch").hidden=!F.ch;
 }
 
-function put(id,r){
+function put(id,r,done){
   if(!r.tier&&!r.score&&!(r.note||"").trim())delete R[id];else R[id]=r;
-  saveR();render();if(openId===id)refreshDrawer();
+  saveR();if(done)swap(render,done);else render();if(openId===id)refreshDrawer();
 }
-function setTier(id,t,o){const r={...(R[id]||{})};if(t){r.tier=t;r.o=o??Date.now()}else{delete r.tier;delete r.o}put(id,r)}
+function setTier(id,t,o){const r={...(R[id]||{})};if(t){r.tier=t;r.o=o??Date.now()}else{delete r.tier;delete r.o}put(id,r,()=>t&&land([id]))}
+
+/* ---------- Animations ---------- */
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+// chaque puce glisse de son ancienne place à la nouvelle (View Transitions) ; sinon rendu direct
+function swap(fn,done){
+  if(!document.startViewTransition||calm.matches){fn();done?.();return}
+  document.startViewTransition(fn).finished.then(()=>done?.());
+}
+function land(ids){
+  ids.forEach((id,i)=>{
+    const c=document.querySelector(`.chip[data-id="${id}"]`);if(!c)return;
+    c.style.animationDelay=Math.min(i,12)*40+"ms";c.classList.add("land");
+    c.closest(".tier")?.querySelector(".tl").classList.add("got");
+  });
+}
 
 /* ---------- Info-bulle au survol ---------- */
 const tip=$("#tip");let dragId=null;
@@ -168,9 +183,17 @@ addEventListener("scroll",hideTip,{passive:true});
 /* ---------- Glisser-déposer ---------- */
 document.addEventListener("dragstart",e=>{const c=e.target.closest?.(".chip");if(!c)return;dragId=c.dataset.id;e.dataTransfer.setData("text/plain",dragId);e.dataTransfer.effectAllowed="move";c.classList.add("drag");hideTip()});
 document.addEventListener("dragend",()=>{if(!dragId)return;dragId=null;hideTip();render()});
-document.addEventListener("dragover",e=>{const z=e.target.closest?.(".drop");if(!z||!dragId)return;e.preventDefault();document.querySelectorAll(".over").forEach(x=>x!==z&&x.classList.remove("over"));z.classList.add("over")});
+// repère le point d'insertion : avant la puce survolée, sinon en fin de rang (même logique que le dépôt)
+function mark(z,before){
+  document.querySelectorAll(".over,.ins,.insa").forEach(x=>x.classList.remove("over","ins","insa"));
+  if(!z)return;z.classList.add("over");
+  if(!z.dataset.t)return; // la réserve suit l'ordre des missions
+  if(before&&before.dataset.id!==dragId)before.classList.add("ins");
+  else{const last=[...z.querySelectorAll(".chip")].pop();if(last&&last.dataset.id!==dragId)last.classList.add("insa")}
+}
+document.addEventListener("dragover",e=>{if(!dragId)return;const z=e.target.closest?.(".drop");mark(z,e.target.closest?.(".chip"));if(z)e.preventDefault()});
 document.addEventListener("drop",e=>{
-  const z=e.target.closest?.(".drop");if(!z||!dragId)return;e.preventDefault();
+  const z=e.target.closest?.(".drop");if(!z||!dragId)return;e.preventDefault();mark(null);
   const t=z.dataset.t,before=e.target.closest(".chip"),id=dragId;let o;
   if(t&&before&&before.dataset.id!==id){
     const list=[...z.querySelectorAll(".chip")].map(c=>c.dataset.id).filter(x=>x!==id),i=list.indexOf(before.dataset.id);
@@ -226,14 +249,14 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dr.classList.contai
 /* ---------- Outils ---------- */
 document.addEventListener("click",e=>{
   const c=e.target.closest(".chip");if(c)return openM(c.dataset.id);
-  const ch=e.target.closest(".chap");if(ch){F.ch=F.ch===+ch.dataset.ch?0:+ch.dataset.ch;return render()}
-  const w=e.target.closest("#who button");if(w){F.who=w.dataset.w;document.querySelectorAll("#who button").forEach(x=>x.setAttribute("aria-pressed",x===w));return render()}
+  const ch=e.target.closest(".chap");if(ch){F.ch=F.ch===+ch.dataset.ch?0:+ch.dataset.ch;return swap(render)}
+  const w=e.target.closest("#who button");if(w){F.who=w.dataset.w;document.querySelectorAll("#who button").forEach(x=>x.setAttribute("aria-pressed",x===w));return swap(render)}
 });
-$("#allch").addEventListener("click",()=>{F.ch=0;render()});
+$("#allch").addEventListener("click",()=>{F.ch=0;swap(render)});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim().toLowerCase();render()});
 $("#auto").addEventListener("click",()=>{
-  let n=0;MS.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+n;n++}});
-  saveR();render();flash(n?`${n} mission${n>1?"s":""} placée${n>1?"s":""} selon ta note`:"Aucune mission notée en attente de rang");
+  const ids=[];MS.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+ids.length;ids.push(m.id)}});
+  const n=ids.length;saveR();swap(render,()=>land(ids));flash(n?`${n} mission${n>1?"s":""} placée${n>1?"s":""} selon ta note`:"Aucune mission notée en attente de rang");
 });
 $("#exp")?.addEventListener("click",()=>{
   const data={app:"gta6-tierlist",v:1,date:new Date().toLocaleDateString("fr-FR"),progress:P,ratings:R};
@@ -262,7 +285,7 @@ const rs=$("#reset");let rsT=null;
 rs?.addEventListener("click",()=>{
   if(!rs.dataset.arm){rs.dataset.arm="1";rs.textContent="Confirmer l'effacement";rsT=setTimeout(()=>{delete rs.dataset.arm;rs.textContent="Tout effacer"},4000);return}
   clearTimeout(rsT);delete rs.dataset.arm;rs.textContent="Tout effacer";
-  R={};saveR();render();flash("Classement effacé");
+  R={};saveR();swap(render);flash("Classement effacé");
 });
 
 let toastT=null;
