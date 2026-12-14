@@ -1,41 +1,67 @@
 (()=>{
 "use strict";
-const {CH,M,IMG}=window.GTA;
+const {CH,M,PERSOS,IMG}=window.GTA;
 const LAST=CH.length;
 const chOf=n=>(CH.find(c=>n<=c.last)||CH[LAST-1]).n;
-const MS=M.map(([n,name,w,s,songs])=>({id:"m"+n,n,name,w,s,songs:songs||[],ch:chOf(n)}));
-const BY=Object.fromEntries(MS.map(m=>[m.id,m]));
+// k : "m" mission, "p" personnage. Un perso prend le chapitre de sa première mission
+const MS=M.map(([n,name,w,s,songs])=>({k:"m",id:"m"+n,n,name,w,s,songs:songs||[],ch:chOf(n)}));
+const PS=PERSOS.map(([key,name,rank,s,ms])=>({k:"p",id:"p-"+key,key,name,rank,s,ms,first:ms[0],ch:chOf(ms[0])})).sort((a,b)=>a.first-b.first);
+const BY=Object.fromEntries([...MS,...PS].map(x=>[x.id,x]));
+// persos croisés dans chaque mission ; Jason et Lucia viennent du champ perso de la mission
+const IN={};PS.forEach(p=>{if(p.rank<2)p.ms.forEach(n=>(IN[n]=IN[n]||[]).push(p))});
+const cast=m=>[m.w.includes("J")&&BY["p-jason"],m.w.includes("L")&&BY["p-lucia"],...(IN[m.n]||[])].filter(Boolean);
 const TIERS=[["S","Culte"],["A","Excellente"],["B","Solide"],["C","Correcte"],["D","Oubliable"]];
 const WHO={J:"Jason",L:"Lucia",JL:"Jason & Lucia","":"Perso non précisé"};
 
+/* ---------- Les deux classements ---------- */
+// f : nom féminin (accords « classées », « placée »…)
+const MODES={
+  m:{items:MS,key:"gta6-tier-v1",one:"mission",many:"missions",f:1,title:"Les missions de GTA VI",
+     q:"Chercher une mission, un perso, un son…",hint:"Survole une mission pour son résumé, clique pour la noter.",
+     segLabel:"Personnage jouable",seg:[["","Tous"],["J","Jason"],["L","Lucia"],["JL","Duo"]]},
+  p:{items:PS,key:"gta6-tier-persos-v1",one:"personnage",many:"personnages",f:0,title:"Les personnages de GTA VI",
+     q:"Chercher un personnage, un rôle…",hint:"Survole un personnage pour son rôle, clique pour le noter.",
+     segLabel:"Importance",seg:[["","Tous"],["1","Principaux"],["0","Secondaires"]]}
+};
+const e_=d=>d.f?"e":"";
+
 /* ---------- Stockage (localStorage) ---------- */
-const LK="gta6-tier-v1",PK="gta6-progress";
+const PK="gta6-progress",MK="gta6-mode";
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){flash("Impossible d'enregistrer dans ce navigateur")}}
 };
-let R=store.get(LK,{});if(!R||typeof R!=="object")R={};
+const RS={};for(const k in MODES){const r=store.get(MODES[k].key,{});RS[k]=r&&typeof r==="object"?r:{}}
 let P=+store.get(PK,0)||0;          // 0 = pas encore répondu, 1..LAST = chapitre en cours, LAST+1 = histoire terminée
+let mode=MODES[store.get(MK,"")]?store.get(MK,""):""; // "" = classement pas encore choisi
+let D=MODES[mode||"m"],R=RS[mode||"m"];
 const F={ch:0,who:"",q:""};
 const maxCh=()=>Math.min(Math.max(P,1),LAST);
 const open=m=>m.ch<=maxCh();
-const saveR=()=>store.set(LK,R);
+const saveR=()=>store.set(D.key,R);
+const whereTxt=()=>P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fold=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // recherche sans accents : « tomas » trouve Tomás
 
-/* ---------- Images : mission -> chapitre -> illustration dessinée ---------- */
+/* ---------- Images : mission ou portrait -> chapitre -> illustration dessinée ---------- */
 const BAD=new Set();
 const chImg=c=>`${IMG.dir}/chapitres/ch${c.n}.${IMG.ext}`;
 const mImg=m=>`${IMG.dir}/missions/${m.n}.${IMG.ext}`;
+const pImg=(p,small)=>`${IMG.dir}/persos/${p.key}${small?"-s":""}.${IMG.ext}`;
 function pic(c,m,eager){
-  const srcs=[m&&mImg(m),chImg(c)].filter(s=>s&&!BAD.has(s));
+  const srcs=[m&&(m.k==="p"?pImg(m):mImg(m)),chImg(c)].filter(s=>s&&!BAD.has(s));
   if(!srcs.length)return art(c);
   return `<img src="${srcs[0]}" alt="" ${eager?"":'loading="lazy"'} decoding="async" data-ch="${c.n}" data-next="${srcs[1]||""}">`;
 }
+// vignette ronde d'un perso ; à défaut, ses initiales sur la couleur de son chapitre
+const initials=p=>p.name.split(/[\s-]+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+function av(p){const s=pImg(p,true);return BAD.has(s)?esc(initials(p)):`<img src="${s}" alt="" decoding="async" data-av="${esc(initials(p))}">`}
 document.addEventListener("error",e=>{
   const t=e.target;if(!(t instanceof HTMLImageElement))return;
   if(t.hasAttribute("data-hide-on-error")){t.remove();return}
+  if(t.dataset.av!==undefined){BAD.add(t.getAttribute("src"));t.replaceWith(t.dataset.av);return}
   if(!t.dataset.ch)return;
   BAD.add(t.getAttribute("src"));
   const nx=t.dataset.next;
@@ -97,14 +123,49 @@ function paintStep(dir){
   if(dir){void n.offsetWidth;n.classList.add(dir)} // relance le défilement du chiffre à chaque clic
   $("#sm").disabled=step<=1;$("#sp").disabled=done;
 }
-function showOnb(){step=P||1;paintStep();$("#app").hidden=true;$("#onb").hidden=false;closeM(true);hideTip();scrollTo(0,0);$("#sp").focus()}
-function setProgress(v){P=v;store.set(PK,P);F.ch=0;$("#onb").hidden=true;$("#app").hidden=false;scrollTo(0,0);renderChaps();render()}
-// l'écran de progression part ou revient comme un rideau (voir .onb dans style.css)
+/* ---------- Écrans : progression -> choix du classement -> tableau ---------- */
+// en avançant, l'écran du dessus remonte comme un rideau ; en revenant (back), il redescend (voir .onb dans style.css)
+function go(fn,back){
+  const h=document.documentElement;if(back)h.dataset.dir="back";else delete h.dataset.dir;
+  swap(fn,()=>delete h.dataset.dir);
+}
+function show(id){["onb","hub","app"].forEach(s=>$("#"+s).hidden=s!==id);closeM(true);hideTip();scrollTo(0,0)}
+function showOnb(){step=P||1;paintStep();show("onb");$("#sp").focus()}
+function setProgress(v){P=v;store.set(PK,P);F.ch=0;showHub()}
+function showHub(){
+  $("#hubk").textContent=whereTxt();
+  for(const k in MODES){
+    const d=MODES[k],avail=d.items.filter(open),n=avail.filter(x=>RS[k][x.id]?.tier).length;
+    const b=$(`.hubcard[data-mode="${k}"]`);b.querySelector("small").textContent=`${n} / ${avail.length} ${d.many} classé${e_(d)}s`;
+    b.toggleAttribute("data-last",k===mode);
+  }
+  $("#hubm").innerHTML=pic(CH[maxCh()-1],null,true);
+  // Jason, Lucia et les derniers persos principaux débloqués
+  $("#hubp").innerHTML=[...PS.filter(p=>p.rank===2),...PS.filter(p=>p.rank===1&&open(p)).slice(-4)].map(p=>`<div>${pic(CH[p.ch-1],p,true)}</div>`).join("");
+  ready($("#hub"));show("hub");
+  ($(".hubcard[data-last]")||$(".hubcard")).focus();
+}
+function openMode(k){
+  mode=k;store.set(MK,k);D=MODES[k];R=RS[k];
+  F.ch=0;F.who="";F.q="";$("#q").value="";lastFull=null;
+  $("#ht").textContent=D.title;document.title=`Tier list des ${D.many} de GTA VI`;
+  $("#q").placeholder=D.q;$("#q").setAttribute("aria-label",`Chercher ${D.f?"une":"un"} ${D.one}`);
+  $("#who").setAttribute("aria-label",D.segLabel);
+  $("#who").innerHTML=D.seg.map(([v,l])=>`<button data-w="${v}" aria-pressed="${v===""}">${l}</button>`).join("");
+  $("#poolHint").textContent=D.hint;
+  $("#resetHint").textContent=`Besoin de repartir de zéro ? Seul le classement des ${D.many} sera effacé.`;
+  $("#auto").title=`Place dans un rang chaque ${D.one} noté${e_(D)} mais pas encore classé${e_(D)}`;
+  dr.setAttribute("aria-label",`Fiche ${D.f?"de la":"du"} ${D.one}`);
+  show("app");renderChaps();render();
+}
 $("#sm").addEventListener("click",()=>{if(step>1){step--;paintStep("dn")}});
 $("#sp").addEventListener("click",()=>{if(step<=LAST){step++;paintStep("up")}});
-$("#sgo").addEventListener("click",()=>swap(()=>setProgress(step)));
-$("#sdone").addEventListener("click",()=>swap(()=>setProgress(LAST+1)));
-$("#editp").addEventListener("click",()=>swap(showOnb));
+$("#sgo").addEventListener("click",()=>go(()=>setProgress(step)));
+$("#sdone").addEventListener("click",()=>go(()=>setProgress(LAST+1)));
+$("#editp").addEventListener("click",()=>go(showOnb,true));
+$("#hubback").addEventListener("click",()=>go(showOnb,true));
+$("#swm").addEventListener("click",()=>go(showHub,true));
+document.querySelectorAll(".hubcard").forEach(b=>b.addEventListener("click",()=>go(()=>openMode(b.dataset.mode))));
 document.addEventListener("keydown",e=>{
   if($("#onb").hidden)return;
   if(e.key==="ArrowLeft"||e.key==="-"){$("#sm").click();e.preventDefault()}
@@ -112,18 +173,24 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- Rendu ---------- */
+// texte cherché : une mission par son nom, son résumé, ses musiques et ses persos ; un perso par son nom et son rôle
+const HAY={};
+const hay=x=>HAY[x.id]??=fold(x.k==="m"?[x.name,x.s,...x.songs.map(s=>s[0]+" "+s[1]),...cast(x).map(p=>p.name)].join(" "):x.name+" "+x.s);
 function vis(m){
   if(!open(m))return false;
   if(F.ch&&m.ch!==F.ch)return false;
-  if(F.who==="J"&&!m.w.includes("J"))return false;
-  if(F.who==="L"&&!m.w.includes("L"))return false;
-  if(F.who==="JL"&&m.w!=="JL")return false;
-  if(F.q&&!(m.name+" "+m.s+" "+m.songs.map(s=>s[0]+" "+s[1]).join(" ")).toLowerCase().includes(F.q))return false;
+  if(m.k==="m"){
+    if(F.who==="J"&&!m.w.includes("J"))return false;
+    if(F.who==="L"&&!m.w.includes("L"))return false;
+    if(F.who==="JL"&&m.w!=="JL")return false;
+  }else if(F.who&&String(Math.min(m.rank,1))!==F.who)return false; // les jouables comptent parmi les principaux
+  if(F.q&&!hay(m).includes(F.q))return false;
   return true;
 }
 function chip(m){
   const r=R[m.id]||{};
-  return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc};view-transition-name:${m.id}"><i>${m.n}</i><span>${esc(m.name)}</span>${m.songs.length?'<svg class="ic" aria-label="musique"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
+  const badge=m.k==="p"?`<i class="av">${av(m)}</i>`:`<i>${m.n}</i>`;
+  return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc};view-transition-name:${m.id}">${badge}<span>${esc(m.name)}</span>${m.songs?.length?'<svg class="ic" aria-label="musique"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
 }
 function renderChaps(){
   $("#chaps").innerHTML=CH.filter(c=>c.n<=maxCh()).map(c=>`<button class="chap" data-ch="${c.n}" aria-pressed="${F.ch===c.n}"><div class="art">${pic(c)}</div><div class="cap"><b>${esc(c.t)}</b></div></button>`).join("");
@@ -132,20 +199,20 @@ function renderChaps(){
 }
 function render(){
   $("#tiers").innerHTML=TIERS.map(([t,l])=>{
-    const list=MS.filter(m=>R[m.id]?.tier===t&&vis(m)).sort((a,b)=>(R[a.id].o||0)-(R[b.id].o||0));
+    const list=D.items.filter(m=>R[m.id]?.tier===t&&vis(m)).sort((a,b)=>(R[a.id].o||0)-(R[b.id].o||0));
     return `<div class="tier" style="--tc:var(--t${t})"><div class="tl"><b>${t}</b><small>${l}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")}</div></div>`;
   }).join("");
-  const pool=MS.filter(m=>!R[m.id]?.tier&&vis(m));
+  const pool=D.items.filter(m=>!R[m.id]?.tier&&vis(m));
   $("#pool").innerHTML=pool.map(chip).join("")||'<span class="empty">Rien à classer avec ces filtres.</span>';
   $("#poolN").textContent=pool.length;
-  const avail=MS.filter(open),done=avail.filter(m=>R[m.id]?.tier).length;
+  const avail=D.items.filter(open),done=avail.filter(m=>R[m.id]?.tier).length;
   // fête seulement quand un classement fait passer à 100 % : ni au chargement, ni en changeant de progression
   const full=avail.length>0&&done===avail.length;
   if(full&&lastFull&&!lastFull.full&&lastFull.n===avail.length)party();
   lastFull={full,n:avail.length};
-  countTo($("#pn"),done);$("#pt").textContent=` / ${avail.length} missions classées`;
+  countTo($("#pn"),done);$("#pt").textContent=` / ${avail.length} ${D.many} classé${e_(D)}s`;
   $("#pb").style.width=(avail.length?done/avail.length*100:0)+"%";
-  $("#where").textContent=P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
+  $("#where").textContent=whereTxt();
   document.querySelectorAll(".chap").forEach(b=>b.setAttribute("aria-pressed",F.ch===+b.dataset.ch));
   $("#allch").hidden=!F.ch;
   const cs=$("#chsel");$("#chf").value=F.ch;$("#chx").hidden=!F.ch;cs.classList.toggle("on",!!F.ch);
@@ -163,7 +230,9 @@ const calm=matchMedia("(prefers-reduced-motion: reduce)");
 // chaque puce glisse de son ancienne place à la nouvelle (View Transitions) ; sinon rendu direct
 function swap(fn,done){
   if(!document.startViewTransition||calm.matches){fn();done?.();return}
-  document.startViewTransition(fn).finished.then(()=>done?.());
+  const vt=document.startViewTransition(fn);
+  vt.ready.catch(()=>{}); // transition sautée quand une autre démarre aussitôt : le rendu a bien lieu, rien à signaler
+  vt.finished.then(()=>done?.());
 }
 function land(ids){
   ids.forEach((id,i)=>{
@@ -188,7 +257,8 @@ document.addEventListener("load",e=>{const t=e.target;if(t instanceof HTMLImageE
 const tip=$("#tip");let dragId=null;
 function showTip(c){
   const m=BY[c.dataset.id];if(!m||dragId)return;const r=R[m.id]||{};
-  tip.innerHTML=`<div class="tipimg">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}</div><h3>${esc(m.name)}</h3><p>${esc(m.s)}</p>${m.songs.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?" (signalé)":""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?"Rang "+r.tier:""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
+  const p=m.k==="p",k=p?(m.rank===2?"Personnage jouable":`Chapitre ${m.ch} · dès la mission ${m.first}`):`Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}`;
+  tip.innerHTML=`<div class="tipimg${p?" pt":""}">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">${k}</div><h3>${esc(m.name)}</h3><p>${esc(m.s)}</p>${m.songs?.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?" (signalé)":""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?"Rang "+r.tier:""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
   ready(tip);tip.classList.add("on");
   const b=c.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
   let top=b.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,b.top-h-8);
@@ -234,16 +304,32 @@ function songLinks(s){
   const q=encodeURIComponent(s[0]==="Score original"?"Justice GTA VI score":s[0]+" "+s[1]);
   return `<div><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Écouter sur YouTube</a><a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a></div>`;
 }
+// perso vu depuis une mission ; sa couleur est celle de son chapitre d'apparition
+const castItem=p=>`<li style="--cc:${CH[p.ch-1].cc}"><i class="av">${av(p)}</i><span>${esc(p.name)}</span></li>`;
+// mission vue depuis la fiche d'un perso, avec le rang qu'on lui a donné dans l'autre classement
+const missionItem=m=>{const t=RS.m[m.id]?.tier;return `<li style="--cc:${CH[m.ch-1].cc}"><i>${m.n}</i><span>${esc(m.name)}</span>${t?`<b style="--tc:var(--t${t})" title="Mon rang pour cette mission">${t}</b>`:""}</li>`};
 function openM(id,dir){
-  const m=BY[id];if(!m||!open(m))return;openId=id;hideTip();const r=R[id]||{},c=CH[m.ch-1];
-  const prev=MS.find(x=>x.n===m.n-1),next=MS.find(x=>x.n===m.n+1&&open(x));
-  dr.innerHTML=`<div class="dart">${pic(c,m,true)}<button class="dx" id="dx" aria-label="Fermer">×</button></div><div class="dbody">
-  <div class="dk">Chapitre ${m.ch} · ${esc(c.t)} · mission ${m.n} · ${WHO[m.w]}</div><h2>${esc(m.name)}</h2>
+  const m=BY[id];if(!m||!open(m)||m.k!==mode)return;openId=id;hideTip();const r=R[id]||{},c=CH[m.ch-1],p=m.k==="p";
+  const L=D.items.filter(open),i=L.indexOf(m),prev=L[i-1],next=L[i+1];
+  const rate=`<h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
+  <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>`;
+  let head,more;
+  if(p){
+    const ms=m.rank===2?null:m.ms.map(n=>BY["m"+n]).filter(open);
+    head=`<div class="dk">${m.rank===2?"Personnage jouable":`Chapitre ${m.ch} · ${esc(c.t)} · dès la mission ${m.first}`}</div>`;
+    more=`<h3>Ses missions</h3>${ms?`<ul class="mlist">${ms.map(missionItem).join("")}</ul>`:'<p class="muted">Personnage jouable, au cœur de presque toutes les missions.</p>'}`;
+  }else{
+    const cs=cast(m);
+    head=`<div class="dk">Chapitre ${m.ch} · ${esc(c.t)} · mission ${m.n} · ${WHO[m.w]}</div>`;
+    more=`<h3>Personnages croisés</h3>${cs.length?`<ul class="cast">${cs.map(castItem).join("")}</ul>`:'<p class="muted">Aucun personnage relevé pour cette mission.</p>'}
+  <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}`;
+  }
+  dr.innerHTML=`<div class="dart${p?" pt":""}">${pic(c,m,true)}<button class="dx" id="dx" aria-label="Fermer">×</button></div><div class="dbody">
+  ${head}<h2>${esc(m.name)}</h2>
   <p class="dsum">${esc(m.s)}</p>
-  <h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
-  <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>
-  <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}
-  <div class="dnav"><button class="btn" data-go="${prev?prev.n:""}" ${prev?"":"disabled"}>Mission précédente</button><button class="btn" data-go="${next?next.n:""}" ${next?"":"disabled"}>Suivante</button></div></div>`;
+  ${rate}
+  ${more}
+  <div class="dnav"><button class="btn" data-go="${prev?prev.id:""}" ${prev?"":"disabled"}>${p?"Personnage précédent":"Mission précédente"}</button><button class="btn" data-go="${next?next.id:""}" ${next?"":"disabled"}>Suivant${e_(D)}</button></div></div>`;
   // ouverture : les blocs arrivent en cascade ; précédente/suivante : la fiche glisse dans le sens de la navigation
   dr.dataset.fx=dir||"open";if(dir)dr.scrollTop=0;ready(dr);
   [...dr.querySelector(".dbody").children].forEach((el,i)=>el.style.setProperty("--i",i));
@@ -264,7 +350,7 @@ dr.addEventListener("click",e=>{
   if(b.id==="dx")return closeM();
   if(b.dataset.st!==undefined&&openId)return setTier(openId,b.dataset.st);
   if(b.dataset.sc){const r={...(R[openId]||{})},v=+b.dataset.sc;if(r.score===v)delete r.score;else r.score=v;return put(openId,r)}
-  if(b.dataset.go)return openM("m"+b.dataset.go,+b.dataset.go>BY[openId].n?"next":"prev");
+  if(b.dataset.go){const L=D.items.filter(open);return openM(b.dataset.go,L.indexOf(BY[b.dataset.go])>L.indexOf(BY[openId])?"next":"prev")}
 });
 scrim.addEventListener("click",()=>closeM());
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dr.classList.contains("on"))closeM()});
@@ -278,16 +364,17 @@ document.addEventListener("click",e=>{
 $("#allch").addEventListener("click",()=>{F.ch=0;swap(render)});
 $("#chf").addEventListener("change",e=>{F.ch=+e.target.value;swap(render)});
 $("#chx").addEventListener("click",()=>{F.ch=0;swap(render);$("#chf").focus()});
-$("#q").addEventListener("input",e=>{F.q=e.target.value.trim().toLowerCase();render()});
+$("#q").addEventListener("input",e=>{F.q=fold(e.target.value.trim());render()});
 $("#auto").addEventListener("click",()=>{
-  const ids=[];MS.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+ids.length;ids.push(m.id)}});
-  const n=ids.length;saveR();swap(render,()=>land(ids));flash(n?`${n} mission${n>1?"s":""} placée${n>1?"s":""} selon ta note`:"Aucune mission notée en attente de rang");
+  const ids=[];D.items.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+ids.length;ids.push(m.id)}});
+  const n=ids.length,x=n>1?"s":"",e=e_(D);saveR();swap(render,()=>land(ids));
+  flash(n?`${n} ${D.one}${x} placé${e}${x} selon ta note`:`Aucun${e} ${D.one} noté${e} en attente de rang`);
 });
 const rs=$("#reset");let rsT=null;
 rs?.addEventListener("click",()=>{
   if(!rs.dataset.arm){rs.dataset.arm="1";rs.textContent="Confirmer l'effacement";rsT=setTimeout(()=>{delete rs.dataset.arm;rs.textContent="Tout effacer"},4000);return}
   clearTimeout(rsT);delete rs.dataset.arm;rs.textContent="Tout effacer";
-  R={};saveR();swap(render);flash("Classement effacé");
+  R=RS[mode]={};saveR();swap(render);flash(`Classement des ${D.many} effacé`);
 });
 
 let toastT=null;
@@ -296,7 +383,8 @@ function flash(t,big){const el=$("#toast");el.textContent=t;el.classList.toggle(
 /* ---------- 100 % classé ---------- */
 let lastFull=null;
 function party(){
-  flash(P>LAST?"Toutes les missions de l'histoire sont classées !":`Toutes les missions jusqu'au chapitre ${maxCh()} sont classées !`,true);
+  const e=e_(D);
+  flash(`Tou${D.f?"tes":"s"} les ${D.many} ${P>LAST?"de l'histoire":`jusqu'au chapitre ${maxCh()}`} sont classé${e}s !`,true);
   if(calm.matches)return;
   const box=document.createElement("div"),C=["S","A","B","C","D"];box.className="confetti";box.setAttribute("aria-hidden","true");
   for(let i=0;i<120;i++){
@@ -308,5 +396,6 @@ function party(){
 }
 
 /* ---------- Démarrage ---------- */
-if(P){$("#app").hidden=false;renderChaps();render()}else showOnb();
+// déjà venu : on reprend le dernier classement ouvert ; sinon progression, puis choix du classement
+if(!P)showOnb();else if(!mode)showHub();else openMode(mode);
 })();

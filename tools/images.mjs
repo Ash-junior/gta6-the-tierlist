@@ -12,6 +12,9 @@
  *   tools/.cache/chapitres/ et remplacé par img/chapitres/ch<numéro>.webp, 1280 px de large au plus.
  * Missions : les originaux sont téléchargés depuis gta.wiki dans tools/.cache/missions/, puis
  *   convertis en img/missions/<numéro>.webp, 960 px de large au plus.
+ * Personnages : les portraits sont téléchargés depuis gta.wiki dans tools/.cache/persos/, puis
+ *   convertis en img/persos/<id>.webp (portrait, 720 px de large au plus) et img/persos/<id>-s.webp
+ *   (vignette carrée de 96 px, resserrée sur le haut du portrait, là où est le visage).
  * tools/.cache/ est ignoré par git et sert à reconvertir sans tout refaire.
  * Une mission sans image retombe sur l'image du chapitre, puis sur l'illustration dessinée (voir js/app.js).
  */
@@ -30,7 +33,9 @@ const FAV_CACHE = path.join(ROOT, "tools/.cache/favicon");
 const FAV_OUT = path.join(ROOT, "img/favicon");
 const HERO_CACHE = path.join(ROOT, "tools/.cache/hero");
 const HERO_OUT = path.join(ROOT, "img/hero");
-const WIDTH = 960, CH_WIDTH = 1280, HERO_WIDTH = 2400, QUALITY = 78, DELAY = 800;
+const P_CACHE = path.join(ROOT, "tools/.cache/persos");
+const P_OUT = path.join(ROOT, "img/persos");
+const WIDTH = 960, CH_WIDTH = 1280, HERO_WIDTH = 2400, P_WIDTH = 720, THUMB = 96, QUALITY = 78, DELAY = 800;
 
 /* Numéro de mission -> fichier sur gta.wiki (page source : https://gta.wiki/w/GTA_VI_Story).
    "*" = image générique (capture promo ou trailer), pas une vignette propre à la mission.
@@ -120,16 +125,51 @@ const FILES = {
   91:"TheEndOfTheRoad-GTAVI-Thumbnail.png",
 };
 
+/* Personnage (id de js/data.js, PERSOS) -> portrait sur gta.wiki (image de l'infobox de sa fiche).
+   Niko Bellic n'a pas de portrait GTA VI : capture de la mission Taking Liberties. */
+const PERSOS = {
+  lucia:"LuciaCaminos-GTAVI-Portrait.png", jason:"JasonDuval-GTAVI-Portrait.png",
+  cal:"CalHampton-GTAVI-Portrait.png", brian:"BrianHeder-GTAVI-Portrait.png",
+  donnie:"Donnie-GTAVI-AnExtendedLook-Portrait.png", joey:"Joey-GTAVI-Portrait.png",
+  mandy:"Mandy-GTAVI-Portrait.png", arnold:"Arnold-GTAVI-Portrait.png",
+  kenton:"KentonRees-GTAVI-Portrait.png", kat:"KaterinaRosselli-GTAVI-Portrait.png",
+  mattia:"Mattia-GTAVI-Portrait.png", lori:"LoriHeder-GTAVI-Portrait.png",
+  andy:"Andy-GTAVI-Portrait.png", dardan:"Dardan-GTAVI-Portrait.png",
+  tomas:"Tomás-GTAVI-Portrait.png", pete:"PilotPete-GTAVI-Portrait.png",
+  mendez:"Mendez-GTAVI-Portrait.png", linda:"Linda-GTAVI-Portrait.png",
+  vicki:"Vicki-GTAVI-Portrait.png", dunk:"Dunk-GTAVI-Portrait.png",
+  moses:"MosesWatkins-GTAVI-Portrait.png", drequan:"DreQuanPriest-GTAVI-Portrait.png",
+  wyman:"Wyman-GTAVI-Portrait.png", boobie:"BoobieIke-GTAVI-Portrait.png",
+  evelyn:"EvelynAndrews-GTAVI-Portrait.png", benedict:"BenedictHalifax-GTAVI-Portrait.png",
+  mia:"MiaCaminos-GTAVI-Portrait.png", tyrone:"TyroneRusso-GTAVI-Portrait.png",
+  raul:"RaulBautista-GTAVI-Portrait.png", randy:"RandyKozlov-GTAVI-Portrait.png",
+  baeluxe:"BaeLuxe-GTAVI-Portrait.png", roxy:"Roxy-GTAVI-Portrait.png",
+  dwnply:"DWNPLY-GTAVI-Portrait.png", yasmani:"Yasmani-GTAVI-Portrait.png",
+  karim:"Karim-GTAVI-Portrait.png", andrea:"Andrea-GTAVI-Portrait.png",
+  felipe:"Felipe-GTAVI-Portrait.png", valentina:"Valentina-GTAVI-Portrait.png",
+  nicole:"NicolePark-GTAVI-Portrait.png", santino:"Santino-GTAVI-Portrait.png",
+  abe:"AbrahamGonzalez-GTAVI-Portrait.png", andres:"AndresdeLeon-GTAVI-Portrait.png",
+  petra:"PetraNavarro-GTAVI-Portrait.png", cesar:"CésarNavarro-GTAVI-Portrait.png",
+  gustavo:"GustavoHerrera-GTAVI-Portrait.png", kordell:"KordellGrant-GTAVI-Portrait.png",
+  nate:"NateBozer-GTAVI-Portrait.png", cisco:"FranciscoDelgado-GTAVI-Portrait.png",
+  raina:"RainaKoleva-GTAVI-Portrait.png", giorgio:"GiorgioGallo-GTAVI-Portrait.png",
+  kd:"KD-GTAVI-Portrait.png", royce:"RoyceJones-GTAVI-Portrait.png",
+  omar:"OmarDawoud-GTAVI-Portrait.png", rafa:"RafaDeLeónNavarro-GTAVI-Portrait.png",
+  camila:"CamilaFuentes-GTAVI-Portrait.png", vinny:"Vinny-GTAVI-Portrait.png",
+  kevin:"KevinKueh-GTAVI-Portrait.png", liz:"Liz-GTAVI-Portrait.png",
+  niko:"NikoBellic-GTAVI-TakingLiberties.png", danica:"DanicaHoward-GTAVI-Portrait.png",
+};
+
 const args = new Set(process.argv.slice(2));
 const FORCE = args.has("--force"), OFFLINE = args.has("--convert");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const size = async f => (await stat(f).catch(() => null))?.size || 0;
 const kb = b => (b / 1024).toFixed(0) + " Ko";
 const wikiUrl = f => WIKI + encodeURIComponent(f).replace(/'/g, "%27").replace(/!/g, "%21");
-const rawPath = (n, f) => path.join(CACHE, `${n}${path.extname(f).toLowerCase()}`);
+const rawPath = (n, f, dir = CACHE) => path.join(dir, `${n}${path.extname(f).toLowerCase()}`);
 
-async function download(n, f) {
-  const out = rawPath(n, f);
+async function download(n, f, dir = CACHE) {
+  const out = rawPath(n, f, dir);
   if (!FORCE && await size(out)) return "cache";
   if (OFFLINE) return "absent";
   const res = await fetch(wikiUrl(f), {headers: {"User-Agent": "gta6-tierlist fan site (image fetch, one-off)"}});
@@ -146,9 +186,17 @@ async function intake(src, dst) {
   await utimes(dst, new Date(), new Date());
 }
 
-async function convert(src, out, width) {
+// resize : options sharp ; un nombre = largeur max en gardant les proportions. face : recadre d'abord sur le visage
+async function convert(src, out, resize, face) {
   if (!FORCE && (await stat(out).catch(() => null))?.mtimeMs >= (await stat(src)).mtimeMs) return [await size(src), await size(out), false];
-  await sharp(src).resize({width, withoutEnlargement: true}).webp({quality: QUALITY, effort: 6}).toFile(out);
+  if (typeof resize === "number") resize = {width: resize, withoutEnlargement: true};
+  let img = sharp(src);
+  if (face) {
+    // portraits du wiki : visage centré dans le tiers haut -> carré de 60 % du petit côté, un peu sous le bord haut
+    const {width: w, height: h} = await img.metadata(), s = Math.round(Math.min(w, h) * 0.6);
+    img = img.extract({left: Math.round((w - s) / 2), top: Math.round(h * 0.06), width: s, height: s});
+  }
+  await img.resize(resize).webp({quality: QUALITY, effort: 6}).toFile(out);
   return [await size(src), await size(out), true];
 }
 
@@ -157,6 +205,8 @@ await mkdir(OUT, {recursive: true});
 await mkdir(CH_CACHE, {recursive: true});
 await mkdir(HERO_CACHE, {recursive: true});
 await mkdir(FAV_CACHE, {recursive: true});
+await mkdir(P_CACHE, {recursive: true});
+await mkdir(P_OUT, {recursive: true});
 
 let before = 0, after = 0, converted = 0;
 const failed = [];
@@ -222,10 +272,28 @@ for (const [n, f] of Object.entries(FILES)) {
   }
 }
 
-// signale les .webp qui ne correspondent plus à aucune mission de la liste
-const stale = (await readdir(OUT)).filter(x => x.endsWith(".webp") && !FILES[x.replace(".webp", "")]);
+console.log("\nPersonnages");
+let pFailed = 0;
+for (const [id, f] of Object.entries(PERSOS)) {
+  try {
+    const dl = await download(id, f, P_CACHE);
+    if (dl === "absent") { failed.push(`${id} : pas dans le cache`); pFailed++; continue; }
+    const src = rawPath(id, f, P_CACHE);
+    const [a, b, done] = await convert(src, path.join(P_OUT, `${id}.webp`), P_WIDTH);
+    const [, c, done2] = await convert(src, path.join(P_OUT, `${id}-s.webp`), {width: THUMB, height: THUMB}, true);
+    before += a; after += b + c; if (done) converted++; if (done2) converted++;
+    console.log(`${id.padEnd(9)}  ${dl.padEnd(5)}  ${kb(a).padStart(8)} -> ${kb(b).padStart(7)} + ${kb(c).padStart(5)}${done || done2 ? "" : "  (déjà à jour)"}`);
+  } catch (e) {
+    failed.push(`${id} : ${e.message} (${wikiUrl(f)})`); pFailed++;
+    console.log(`${id.padEnd(9)}  ÉCHEC  ${e.message}`);
+  }
+}
 
-console.log(`\n${Object.keys(FILES).length - failed.length}/${Object.keys(FILES).length} images de missions prêtes, ${converted} images converties au total.`);
+// signale les .webp qui ne correspondent plus à aucune mission / aucun perso de la liste
+const stale = (await readdir(OUT)).filter(x => x.endsWith(".webp") && !FILES[x.replace(".webp", "")])
+  .concat((await readdir(P_OUT)).filter(x => x.endsWith(".webp") && !PERSOS[x.replace(/(-s)?\.webp$/, "")]).map(x => "persos/" + x));
+
+console.log(`\n${Object.keys(FILES).length - (failed.length - pFailed)}/${Object.keys(FILES).length} images de missions et ${Object.keys(PERSOS).length - pFailed}/${Object.keys(PERSOS).length} portraits prêts, ${converted} images converties au total.`);
 console.log(`Poids : ${kb(before)} en original -> ${kb(after)} en WebP (${before ? Math.round((1 - after / before) * 100) : 0} % de moins).`);
-if (stale.length) console.log(`Fichiers en trop dans img/missions/ : ${stale.join(", ")}`);
+if (stale.length) console.log(`Fichiers en trop dans img/ : ${stale.join(", ")}`);
 if (failed.length) { console.log("\nÉchecs :\n  " + failed.join("\n  ")); process.exitCode = 1; }

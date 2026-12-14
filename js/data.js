@@ -10,6 +10,15 @@
  * MISSIONS : [numéro, nom, perso ("J", "L", "JL" ou ""), résumé, musiques?]
  *   musique : [titre, artiste, note?, signalé (1 si non confirmé)?]
  * Les chapitres sont déduits du numéro de mission via CH[].last.
+ *
+ * PERSOS : [id, nom, rang (2 jouable, 1 principal, 0 secondaire), rôle, missions]
+ *   missions : numéros (de M ci-dessous) des missions principales où le perso apparaît, dans l'ordre.
+ *   La première donne son chapitre d'apparition : le perso reste caché tant que ce chapitre n'est pas atteint.
+ *   Les apparitions dans le générique du Prologue ne comptent pas (elles montrent des persos bien plus tardifs).
+ *   Les jouables n'ont que [1] : ils sont dans toute l'histoire.
+ *   Rôle : tel qu'à sa première apparition, sans rien révéler de la suite.
+ *   Image : img/persos/<id>.webp (portrait) et img/persos/<id>-s.webp (vignette carrée), générées par tools/images.mjs.
+ *   Source : gta.wiki (page « Characters in GTA VI », fiches des persos et des missions).
  */
 window.GTA={
   IMG:{dir:"img",ext:"webp"},
@@ -112,5 +121,67 @@ window.GTA={
 [89,"Operation Savage Glory","","Récupérer une cargaison de valeur."],
 [90,"Protective Custody","JL","Jason et Lucia font équipe et retrouvent Abe."],
 [91,"The End of the Road","","La dernière mission de l'histoire.",[["My Only Vice","Justice ft. The Weeknd"],["Flower in a Hurricane","Justice ft. Tame Impala, SZA, King Gizzard & the Lizard Wizard","Sur une des fins",1]]]
+],
+  PERSOS:[
+["lucia","Lucia Caminos",2,"Tout juste sortie de prison, elle veut enfin une vie meilleure.",[1]],
+["jason","Jason Duval",2,"Ancien militaire, il fait le passeur pour des trafiquants dans les Keys.",[1]],
+["cal","Cal Hampton",1,"Le pote de Jason, associé de Brian, qui épie les radios des garde-côtes et collectionne les théories du complot.",[2,6,8,10,19,35]],
+["brian","Brian Heder",1,"Vétéran du trafic de drogue dans les Keys, à la fois patron et propriétaire de Jason.",[2,5,6,7,8,11,14,15,17,18,36,53]],
+["donnie","Donnie Carter",1,"Le pilote de Brian, qui largue la marchandise depuis son Dodo.",[2,11,13,15,17]],
+["joey","Joey",0,"Mécanicien de Key Lento, patron de Coastal Auto Care.",[4]],
+["mandy","Mandy",0,"Locataire de Brian à Key Lento, toujours en retard sur son loyer.",[7,21]],
+["arnold","Arnold",0,"Le courtier de Brian.",[8]],
+["kenton","Kenton Rees",0,"Chasseur de trésor originaire de Trinité-et-Tobago, ami de Brian.",[8,9]],
+["kat","Katerina Rosselli",1,"Kat, codétenue de Lucia à Hamlet, enceinte et en couple avec Mattia.",[11,16,20,87,91]],
+["mattia","Mattia Tauro",1,"Le copain de Kat, figure de la nuit qui connaît du monde.",[11,16,20,84,86,87,91]],
+["lori","Lori Heder",1,"La troisième femme de Brian.",[11,17,36]],
+["andy","Andy Lee-Scott",0,"Vieil ami de Lucia, barman au Manatee's Rest.",[11,21]],
+["dardan","Dardan",0,"Un homme de la mafia albanaise.",[11,84,85,87,89,90,91]],
+["tomas","Tomás Caminos",1,"Le fils de Lucia, élevé par sa famille dans le Liberty State.",[12,58,61,81,91]],
+["pete","Pilot Pete",0,"Pilote, contrebandier d'armes et de drogue.",[15,53]],
+["mendez","Aldo Méndez",1,"Capitaine de police, qui croise la route du couple bien plus souvent qu'il ne faudrait.",[20,23,57,83]],
+["linda","Linda Sykes",0,"Gérante de nuit du Starlet Motel.",[23,33]],
+["vicki","Vicki",0,"Barmaid et strip-teaseuse au Delights, voisine de chambre au Starlet Motel.",[26,31,32]],
+["dunk","Dunk Porter",0,"Dealer installé dans un mobil-home de Port Gellhorn.",[26,29]],
+["moses","Moses Watkins",0,"Receleur et mécanicien de Port Gellhorn, patron de Watkins Auto Parts.",[27,28,30]],
+["drequan","Dre'Quan Priest",1,"Ami de lycée de Jason, petit rappeur qui fait tourner le label Only Raw Records.",[31,33,34,35,43,44,52,56,62,66,68,74,77]],
+["wyman","Wyman",0,"Mécanicien, patron de la casse Wyman's World Auto Salvage.",[31]],
+["boobie","Boobie Ike",1,"Magnat de l'immobilier, patron du Jack of Hearts et producteur de musique.",[34,35,40,44,57]],
+["evelyn","Evelyn Andrews",0,"Collectionneuse, propriétaire d'Andrews Antiques à Capri.",[37]],
+["benedict","Benedict Halifax",0,"Antiquaire de Capri à l'accent anglais un peu trop appuyé.",[37]],
+["mia","Mia Caminos",1,"La mère de Lucia, agente immobilière qui a du mal à joindre les deux bouts.",[38,39,91]],
+["tyrone","Tyrone Russo",0,"Dealer et receleur de La Perle.",[40,41]],
+["raul","Raul Bautista",1,"Braqueur de banques chevronné de Vice City.",[42,45,47,48,50,51,53,54,55,58,59,60,65,67,75,80,81,82,83]],
+["randy","Randy Kozlov",0,"Receleur de voitures installé à Balsero.",[42,49]],
+["baeluxe","Bae-Luxe",1,"Une moitié du duo de rap Real Dimez, avec Roxy.",[43,56,77]],
+["roxy","Roxy",1,"L'autre moitié de Real Dimez, avec Bae-Luxe.",[43,56,77]],
+["dwnply","DWNPLY",0,"Artiste de la scène rap de Vice City.",[43,52,56,77]],
+["yasmani","Yasmani Cabrera",0,"Receleur de Little Cuba, spécialiste des bijoux et des billets marqués.",[44]],
+["karim","Karim",1,"Le spécialiste tech de l'équipe de Raul.",[47,48,50,54,55,58,59,65,71,72,78,81,82]],
+["andrea","Andrea",1,"Membre de l'équipe de Raul, chargée des communications et des déguisements.",[48,50,51,54,55,59,67,71,72,75,79,82]],
+["felipe","Felipe",0,"Chauffeur et logistique de l'équipe de Raul.",[48,53,55,59]],
+["valentina","Valentina",1,"Comptable aux contacts dans tout Vice City, proche de Raul.",[48,60,62,64,82,83]],
+["nicole","Nicole Park",0,"Experte en sécurité de la Sinfrontera National Bank.",[50,51,55,59]],
+["santino","Santino",0,"Concierge du Y Hotel de Vice City.",[60,62]],
+["abe","Abraham Gonzalez",1,"Abe, avocat de Vice City, associé du cabinet Lucretia Law Group.",[60,63,76,82,90]],
+["andres","Andrés de León",1,"Star de télénovela, mari de Petra Navarro.",[64,73,76]],
+["petra","Petra Navarro",0,"Directrice des opérations de Megamundo, fille de César Navarro.",[64,73,76]],
+["cesar","César Navarro",0,"Le patron de la chaîne Megamundo.",[64,73,76]],
+["gustavo","Gustavo Herrera",0,"Chef de la sécurité de César Navarro.",[64,73,76]],
+["kordell","Kordell Grant",1,"Culturiste à la tête de sa propre équipe, basée à l'Ajax Gym.",[65,67,71,75,80,82]],
+["nate","Nate Bozer",1,"Culturiste de l'équipe de Kordell, à l'Ajax Gym.",[65,67,69,71,75,78,82]],
+["cisco","Francisco Delgado",0,"Cisco, culturiste de l'équipe de Kordell.",[65,67,70,71,75,78,80,82]],
+["raina","Raina Koleva",0,"Culturiste russe de l'équipe de Kordell.",[65,67,70,71,82]],
+["giorgio","Giorgio Gallo",1,"Héritier italien de la compagnie maritime Bilgeco.",[65,82,84,85,86,87,88,89,90,91]],
+["kd","KD",0,"Promoteur de soirées à Vice City.",[66,68,77]],
+["royce","Royce Jones",0,"Promoteur, patron de la boîte VYB à Vice Beach.",[66,68,74,77]],
+["omar","Omar Dawoud",0,"Chef bagagiste à l'aéroport international de Vice City.",[72,78,82]],
+["rafa","Rafa",0,"Le jeune fils, très gâté, d'Andrés et Petra.",[73,76]],
+["camila","Camila Fuentes",0,"Sénatrice de Leonida, ancienne chanteuse et actrice.",[78,82,85]],
+["vinny","Vinny Capsik",0,"Ancien des ORCAs de la Navy, engagé par Giorgio Gallo.",[85,88,89]],
+["kevin","Kevin Kueh",0,"Ancien des ORCAs de la Navy, engagé par Giorgio Gallo.",[85,88,89]],
+["liz","Liz Jackson",0,"Ancienne des ORCAs de la Navy, engagée par Giorgio Gallo.",[85,88,89]],
+["niko","Niko Bellic",0,"Tueur à gages au service d'un syndicat du crime albanais.",[86,89]],
+["danica","Danica Howard",0,"Procureure de l'État de Leonida.",[90,91]]
 ]
 };

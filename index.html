@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tier list des missions de GTA VI</title>
-<meta name="description" content="Note et classe en tier list les missions de l'histoire de GTA VI, sans spoiler : le site n'affiche que les chapitres que tu as atteints.">
+<meta name="description" content="Note et classe en tier list les missions et les personnages de l'histoire de GTA VI, sans spoiler : le site n'affiche que les chapitres que tu as atteints.">
 <meta name="theme-color" content="#ff3d7f">
 <link rel="icon" href="img/favicon/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon/favicon-32.png" sizes="32x32" type="image/png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap">
 <!-- ?v= : à changer à chaque mise en ligne, sinon les navigateurs gardent l'ancien CSS/JS en cache (10 min sur GitHub Pages) -->
-<link rel="stylesheet" href="css/style.css?v=2026-12-10">
+<link rel="stylesheet" href="css/style.css?v=2026-12-14">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -29,7 +29,7 @@
   <div class="onbc">
     <div class="k">Avant de commencer</div>
     <h1 id="onbt">Où en es-tu dans l'histoire ?</h1>
-    <p>Le site cache tout ce qui vient après ton chapitre actuel. Aucune mission, aucun titre de chapitre suivant ne sera affiché.</p>
+    <p>Le site cache tout ce qui vient après ton chapitre actuel. Aucune mission, aucun personnage, aucun titre de chapitre suivant ne sera affiché.</p>
     <div class="stepper">
       <button id="sm" aria-label="Chapitre précédent">−</button>
       <div class="stepval" aria-live="polite"><small id="svl">Chapitre</small><b id="svn">1</b></div>
@@ -40,15 +40,29 @@
   </div>
 </section>
 
-<!-- Écran 2 : le site -->
+<!-- Écran 2 : choix du classement (missions ou personnages) -->
+<section class="onb hub" id="hub" hidden aria-labelledby="hubt">
+  <img class="bgimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
+  <div class="onbc hubc">
+    <div class="k" id="hubk">Chapitre 1 en cours</div>
+    <h1 id="hubt">Que veux-tu classer ?</h1>
+    <div class="hubg">
+      <button class="hubcard" data-mode="m"><div class="hubart" id="hubm"></div><b>Les missions</b><small></small></button>
+      <button class="hubcard" data-mode="p"><div class="hubart mosaic" id="hubp"></div><b>Les personnages</b><small></small></button>
+    </div>
+    <button class="onbalt" id="hubback">Modifier ma progression</button>
+  </div>
+</section>
+
+<!-- Écran 3 : le site -->
 <div id="app" hidden>
   <header class="hero">
     <img class="heroimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
     <div class="band heroin wrap">
       <div>
         <div class="k">Tier list de fan</div>
-        <h1>Les missions de GTA VI</h1>
-        <div class="where"><span id="where">Chapitre 1 en cours</span><button id="editp">Modifier ma progression</button></div>
+        <h1 id="ht">Les missions de GTA VI</h1>
+        <div class="where"><span id="where">Chapitre 1 en cours</span><button id="swm">Changer de classement</button><button id="editp">Modifier ma progression</button></div>
       </div>
       <div class="prog" aria-live="polite">
         <div class="n"><span id="pn">0</span><small id="pt"> / 0 missions classées</small></div>
@@ -67,9 +81,8 @@
   <div class="band" style="padding-block:0">
     <div class="wrap tools" role="toolbar" aria-label="Filtres et actions">
       <input class="search" id="q" type="search" placeholder="Chercher une mission, un perso, un son…" aria-label="Chercher une mission">
-      <div class="seg" id="who" aria-label="Personnage">
-        <button data-w="" aria-pressed="true">Tous</button><button data-w="J" aria-pressed="false">Jason</button><button data-w="L" aria-pressed="false">Lucia</button><button data-w="JL" aria-pressed="false">Duo</button>
-      </div>
+      <!-- boutons selon le classement : perso jouable (missions) ou importance (personnages) -->
+      <div class="seg" id="who" role="group"></div>
       <!-- filtre de chapitre : s'ajoute au perso et à la recherche, synchronisé avec les vignettes -->
       <div class="chsel" id="chsel">
         <i aria-hidden="true"></i>
@@ -83,10 +96,10 @@
   <main class="band" style="padding-top:8px">
     <div class="wrap">
       <div class="board" id="tiers"></div>
-      <div class="poolh"><h2>À classer (<span id="poolN">0</span>)</h2><p>Survole une mission pour son résumé, clique pour la noter.</p></div>
+      <div class="poolh"><h2>À classer (<span id="poolN">0</span>)</h2><p id="poolHint">Survole une mission pour son résumé, clique pour la noter.</p></div>
       <div class="drop pool" id="pool" data-t=""></div>
       <div class="savebar">
-        <p>Besoin de repartir de zéro ?</p>
+        <p id="resetHint">Besoin de repartir de zéro ?</p>
         <button class="btn warn" id="reset">Tout effacer</button>
       </div>
     </div>
@@ -103,6 +116,13 @@
           </ul>
         </div>
         <div>
+          <h3>Personnages</h3>
+          <ul>
+            <li><a href="https://gta.wiki/w/Characters_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : personnages de GTA VI</a></li>
+            <li><a href="https://gta.wiki/w/Missions_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : missions et personnages croisés</a></li>
+          </ul>
+        </div>
+        <div>
           <h3>Musiques des missions</h3>
           <ul>
             <li><a href="https://www.beneathsong.com/blog/gta-6-mission-songs/" target="_blank" rel="noopener">BeneathSong : GTA 6 mission songs</a></li>
@@ -116,6 +136,7 @@
             <li>Résumés réécrits pour ce site, sans détails de fin.</li>
             <li>Musiques « signalé » : relevées mais pas encore confirmées.</li>
             <li>Le découpage des missions varie un peu d'un guide à l'autre.</li>
+            <li>Un personnage apparaît à partir de sa première mission principale.</li>
           </ul>
         </div>
       </div>
@@ -126,10 +147,10 @@
 
 <div class="tip" id="tip" role="tooltip"></div>
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Détail de la mission"></aside>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Fiche"></aside>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/data.js?v=2026-12-10"></script>
-<script src="js/app.js?v=2026-12-10"></script>
+<script src="js/data.js?v=2026-12-14"></script>
+<script src="js/app.js?v=2026-12-14"></script>
 </body>
 </html>

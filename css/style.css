@@ -2,7 +2,7 @@
    IDEA: carte postale de Leonida + tableau de tier list de streamer.
    PICTURE: hero photo du jeu, vignettes de chapitres, images de missions au survol.
    COLOUR/TYPE: rose Vice City #ff3d7f, sable, turquoise, jaune soleil ; Anton + Barlow.
-   LAYOUT: écran de progression -> hero -> chapitres -> outils -> tableau -> réserve -> footer. */
+   LAYOUT: écran de progression -> choix missions/personnages -> hero -> chapitres -> outils -> tableau -> réserve -> footer. */
 :root{color-scheme:light dark;--bg:light-dark(#fbf3e8,#16111b);--card:light-dark(#fff,#221a29);--ink:light-dark(#1d1622,#f6ede3);--mute:light-dark(#6d6070,#b3a5b5);--line:light-dark(#eadfce,#3a2e42);--pink:#ff3d7f;--teal:#0fb5ae;--sun:#ffbf3c;--deep:#1d0a1f;--tS:#ff3d7f;--tA:#ff8a3d;--tB:#ffc23d;--tC:#2fc4b2;--tD:#8b9aff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -19,12 +19,16 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* View Transitions : les puces glissent ; les calques fixes gardent un nom pour rester au-dessus des puces en vol */
 ::view-transition-group(*){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
-/* écran de progression : rideau qui remonte pour révéler le site (et redescend pour revenir).
+/* écrans plein cadre (progression, puis choix du classement) : en avançant, celui du dessus remonte comme un rideau
+   et révèle le suivant ; en revenant (html[data-dir=back], posé par app.js), il redescend par-dessus.
    Uniquement du transform, calculé par le GPU ; z-index pour passer au-dessus des puces qui apparaissent */
-.onb{view-transition-name:onb}
-::view-transition-group(onb){z-index:10}
-::view-transition-old(onb){animation:curtainUp .55s cubic-bezier(.7,0,.3,1) both}
-::view-transition-new(onb){animation:curtainDown .55s cubic-bezier(.7,0,.3,1) both}
+.onb{view-transition-name:onb}.hub{view-transition-name:hub}
+::view-transition-group(onb){z-index:12}
+::view-transition-group(hub){z-index:11}
+::view-transition-old(onb),::view-transition-old(hub){animation:curtainUp .55s cubic-bezier(.7,0,.3,1) both}
+::view-transition-new(onb),::view-transition-new(hub){animation:none}
+html[data-dir=back]::view-transition-new(onb),html[data-dir=back]::view-transition-new(hub){animation:curtainDown .55s cubic-bezier(.7,0,.3,1) both}
+html[data-dir=back]::view-transition-old(hub){animation:none}
 @keyframes curtainUp{to{transform:translateY(-100%)}}
 @keyframes curtainDown{from{transform:translateY(-100%)}}
 .tools{view-transition-name:tools}.scrim{view-transition-name:scrim}.drawer{view-transition-name:drawer}.toast{view-transition-name:toast}
@@ -52,6 +56,22 @@ button:disabled{opacity:.35;cursor:not-allowed}
 @keyframes rolldn{from{transform:translateY(-40%);opacity:0}}
 .onbgo{min-height:52px;padding:0 32px;border-radius:999px;border:0;background:var(--pink);color:var(--deep);font-weight:700;font-size:17px}
 .onbalt{display:block;margin:16px auto 0;background:none;border:0;color:#fff;opacity:.85;text-decoration:underline;font-weight:600;min-height:44px}
+
+/* Choix du classement : deux cartes sur la photo du jeu */
+.hubc{max-width:760px;width:100%}
+.hubg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;margin:32px 0 8px}
+.hubcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 10px 16px;border-radius:20px;border:2px solid rgba(255,255,255,.3);background:rgba(22,8,26,.55);color:#fff;text-align:left;transition:transform .2s,border-color .2s,background .2s}
+.hubcard:hover{transform:translateY(-4px);border-color:#fff;background:rgba(22,8,26,.72)}
+.hubcard[data-last]{border-color:var(--sun)}
+.hubart{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;position:relative;background:rgba(255,255,255,.1);margin-bottom:10px}
+.hubart img,.hubart svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.hubcard:hover .hubart img{transform:scale(1.05)}
+/* personnages : mosaïque de portraits, cadrés sur le visage */
+.hubart.mosaic{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:2px}
+.hubart.mosaic>div{position:relative;overflow:hidden}
+.hubart.mosaic img{object-position:50% 20%}
+.hubcard b{font:400 30px/1.05 Anton,sans-serif;padding:0 6px}
+.hubcard small{font-weight:600;font-size:15px;opacity:.85;padding:0 6px}
 
 /* Hero */
 .hero{position:relative;min-height:clamp(320px,52vh,560px);display:flex;align-items:flex-end;background:linear-gradient(160deg,#ff3d7f,#ff8a3d 70%,#ffbf3c);color:#fff;overflow:hidden}
@@ -122,6 +142,8 @@ img[data-ch].ok{opacity:1}
 .chip.drag{opacity:.4}
 .chip i{font-style:normal;flex:none;min-width:30px;height:30px;display:grid;place-items:center;border-radius:7px;background:var(--cc);color:#fff;font-size:13px;font-weight:700}
 .chip span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.chip i.av{border-radius:50%;overflow:hidden;width:30px;box-shadow:0 0 0 2px var(--cc);font-size:11px}
+.chip i.av img{width:100%;height:100%;object-fit:cover;display:block}
 .chip .ic{width:15px;height:15px;flex:none;color:var(--pink)}
 .chip em{font-style:normal;flex:none;font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--ink);color:var(--bg)}
 /* point d'insertion pendant le glisser-déposer, dans l'espace entre deux puces */
@@ -146,6 +168,7 @@ img[data-ch].ok{opacity:1}
 .tip[data-up]{transform:translateY(6px) scale(.97);transform-origin:bottom left}
 .tip.on{opacity:1;transform:none}
 .tipimg{aspect-ratio:16/8;position:relative;background:#2a1430}
+.tipimg.pt img,.dart.pt img{object-position:50% 22%}
 .tipb{padding:12px 16px 14px}
 .tip .k{font-size:13px;font-weight:700;color:var(--sun)}
 .tip h3{font-size:22px;margin:4px 0 6px}
@@ -159,6 +182,7 @@ img[data-ch].ok{opacity:1}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(470px,100%);background:var(--card);z-index:80;transform:translateX(105%);transition:transform .25s ease;overflow-y:auto;box-shadow:-20px 0 50px rgba(0,0,0,.2)}
 .drawer.on{transform:none}
 .dart{aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--line)}
+.dart.pt{aspect-ratio:4/3}
 .dx{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:99px;border:0;background:rgba(29,10,31,.75);color:#fff;font-size:22px;line-height:1}
 .dbody{padding:18px 22px 28px}
 .dk{font-size:14px;font-weight:700;color:var(--mute)}
@@ -191,6 +215,16 @@ img[data-ch].ok{opacity:1}
 .songs li{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .songs b{display:block}.songs small{color:var(--mute);font-size:14px}
 .songs a{font-size:14px;font-weight:700;color:var(--pink);margin-right:14px;display:inline-block;padding:6px 0}
+/* persos croisés dans une mission ; missions d'un perso (avec mon rang pour chacune) */
+.cast{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.cast li{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:14px}
+.cast i,.mlist i{font-style:normal;flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--cc);color:#fff;font-size:12px;font-weight:700;overflow:hidden}
+.cast i img{width:100%;height:100%;object-fit:cover;display:block}
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mlist li{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:15px;line-height:1.25}
+.mlist i{border-radius:7px}
+.mlist span{flex:1}
+.mlist b{flex:none;font:400 18px/1 Anton,sans-serif;min-width:30px;height:28px;display:grid;place-items:center;border-radius:7px;background:var(--tc);color:var(--deep)}
 .tag{font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-left:6px}
 .muted{color:var(--mute);font-size:15px;margin:0}
 .dnav{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
