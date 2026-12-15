@@ -15,6 +15,9 @@
  * Personnages : les portraits sont téléchargés depuis gta.wiki dans tools/.cache/persos/, puis
  *   convertis en img/persos/<id>.webp (portrait, 720 px de large au plus) et img/persos/<id>-s.webp
  *   (vignette carrée de 96 px, resserrée sur le haut du portrait, là où est le visage).
+ * Lieux et gangs : les images sont téléchargées depuis gta.wiki dans tools/.cache/lieux/ et tools/.cache/gangs/,
+ *   puis converties en <id>.webp (960x540, en gardant le haut : c'est la vue principale des montages et le visage
+ *   des portraits) et <id>-s.webp (vignette carrée de 96 px, prise au centre), dans img/lieux/ et img/gangs/.
  * tools/.cache/ est ignoré par git et sert à reconvertir sans tout refaire.
  * Une mission sans image retombe sur l'image du chapitre, puis sur l'illustration dessinée (voir js/app.js).
  */
@@ -35,6 +38,10 @@ const HERO_CACHE = path.join(ROOT, "tools/.cache/hero");
 const HERO_OUT = path.join(ROOT, "img/hero");
 const P_CACHE = path.join(ROOT, "tools/.cache/persos");
 const P_OUT = path.join(ROOT, "img/persos");
+const L_CACHE = path.join(ROOT, "tools/.cache/lieux");
+const L_OUT = path.join(ROOT, "img/lieux");
+const G_CACHE = path.join(ROOT, "tools/.cache/gangs");
+const G_OUT = path.join(ROOT, "img/gangs");
 const WIDTH = 960, CH_WIDTH = 1280, HERO_WIDTH = 2400, P_WIDTH = 720, THUMB = 96, QUALITY = 78, DELAY = 800;
 
 /* Numéro de mission -> fichier sur gta.wiki (page source : https://gta.wiki/w/GTA_VI_Story).
@@ -160,6 +167,68 @@ const PERSOS = {
   niko:"NikoBellic-GTAVI-TakingLiberties.png", danica:"DanicaHoward-GTAVI-Portrait.png",
 };
 
+/* Lieu (id de js/data.js, LIEUX) -> vue sur gta.wiki (captures officielles ou images de la fiche du lieu).
+   Salton n'a pas de photo : capture de la mission Power Play, qui s'y déroule. */
+const LIEUX = {
+  keys:"OfficialScreenshots-GTAVI-PromotionalWebsite-LeonidaKeys-SS1.jpg",
+  grassrivers:"GTAVITrailer-GTAVI-SS10.png",
+  kalaga:"OfficialScreenshots-GTAVI-PromotionalWebsite-MountKalaga-SS2.jpg",
+  lake:"LakeLeonida-GTAVI.png",
+  vicecity:"OfficialScreenshots-GTAVI-PromotionalWebsite-ViceCity-SS1.jpg",
+  vicebeach:"OfficialScreenshots-GTAVI-PromotionalWebsite-ViceCity-SS5.jpg",
+  gellhorn:"OfficialScreenshots-GTAVI-PromotionalWebsite-PortGellhorn-SS1.jpg",
+  keylento:"KeyLento-GTAVI-Trailer2.png",
+  hamlet:"Hamlet-GTAVI-AnExtendedLook.png",
+  capri:"Capri-GTAVI-Montage.png",
+  watson:"OfficialScreenshots-GTAVI-PromotionalWebsite-Grassrivers-SS2.jpg",
+  southwind:"Southwind-GTAVI.png",
+  ambrosia:"OfficialScreenshots-GTAVI-PromotionalWebsite-Ambrosia-SS4.jpg",
+  grayson:"Grayson-GTAVI-Montage.png",
+  millport:"OfficialScreenshots-GTAVI-EdgeMagazine07.jpg",
+  bonanza:"Bonanza-GTAVI-DilapidatedHouses.png",
+  waning:"WaningSands-GTAVI-Trailer1.png",
+  belville:"LeonardCounty-GTAVI-Trailer1.png",
+  balsero:"Balsero-GTAVI.jpg",
+  bayside:"Bayside-GTAVI.jpg",
+  crosstown:"Crosstown-GTAVI.jpg",
+  downtown:"OfficialScreenshots-GTAVI-Preload.jpg",
+  laperle:"OfficialScreenshots-GTAVI-PromotionalWebsite-ViceCity-SS9.jpg",
+  littlecuba:"LittleCuba-GTAVI.jpg",
+  peacock:"PeacockBay-GTAVI.jpg",
+  port:"PortViceCity-GTAVI.jpg",
+  rockridge:"Rockridge-GTAVI.jpg",
+  salton:"PowerPlay-GTAVI-Thumbnail.png",
+  southside:"Southside-GTAVI.jpg",
+  stockyard:"Stockyard-GTAVI-Trailer1.png",
+  tequesta:"Tequesta-GTAVI-AnExtendedLook.png",
+  retreat:"TequestaRetreat-GTAVI.jpg",
+  decor:"ViceDecorDistrict-GTAVI.jpg",
+  oceanbeach:"OceanBeach-GTAVI-AnExtendedLook.png",
+  washbeach:"WashingtonBeach-GTAVI-Trailer1.png",
+  leaflinks:"LeafLinks-GTAVI-AnExtendedLook.png",
+  starfish:"StarfishIsland-GTAVI.jpg",
+  rialto:"GTAVITrailer-GTAVI-SS17.png",
+  washisland:"WashingtonIsland-GTAVI.jpeg",
+};
+
+/* Gang (id de js/data.js, GANGS) -> image sur gta.wiki. Sans image de groupe : portrait d'un membre pour
+   La Polilla Negra (Monterossa) et la mafia albanaise (Dardan, et non Niko Bellic qui serait un spoiler),
+   capture de la mission Watch It pour la mafia russe. */
+const GANGS = {
+  kingfishers:"OfficialScreenshots-GTAVI-PromotionalWebsite-JasonDuval14.jpg",
+  finalchapter:"OfficialScreenshots-GTAVI-PromotionalWebsite-Ambrosia-SS1.jpg",
+  kolt:"Kolt&Associates-GTAVI-Members.png",
+  m7:"OfficialScreenshots-GTAVI-ReviewSite-Nov17th-11.jpg",
+  san4san:"OfficialScreenshots-GTAVI-ReviewSite-Nov17th-29.jpg",
+  guardia:"OfficialScreenshots-GTAVI-PromotionalWebsite-ViceCity14.jpg",
+  cashcity:"CashCity-GTAVI.png",
+  ptt:"OfficialScreenshots-GTAVI-PromotionalWebsite-UltimateEdition-PTTStore.jpg",
+  polilla:"Monterossa-GTAVI-Portrait.png",
+  albanais:"Dardan-GTAVI-Portrait.png",
+  russes:"WatchIt-GTAVI-Thumbnail.png",
+  fap:"FAP-GTAVI-Colombia.png",
+};
+
 const args = new Set(process.argv.slice(2));
 const FORCE = args.has("--force"), OFFLINE = args.has("--convert");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -207,6 +276,10 @@ await mkdir(HERO_CACHE, {recursive: true});
 await mkdir(FAV_CACHE, {recursive: true});
 await mkdir(P_CACHE, {recursive: true});
 await mkdir(P_OUT, {recursive: true});
+await mkdir(L_CACHE, {recursive: true});
+await mkdir(L_OUT, {recursive: true});
+await mkdir(G_CACHE, {recursive: true});
+await mkdir(G_OUT, {recursive: true});
 
 let before = 0, after = 0, converted = 0;
 const failed = [];
@@ -289,11 +362,36 @@ for (const [id, f] of Object.entries(PERSOS)) {
   }
 }
 
-// signale les .webp qui ne correspondent plus à aucune mission / aucun perso de la liste
-const stale = (await readdir(OUT)).filter(x => x.endsWith(".webp") && !FILES[x.replace(".webp", "")])
-  .concat((await readdir(P_OUT)).filter(x => x.endsWith(".webp") && !PERSOS[x.replace(/(-s)?\.webp$/, "")]).map(x => "persos/" + x));
+// lieux et gangs : même traitement ; renvoie le nombre d'échecs
+async function wide(title, list, cache, dir) {
+  console.log("\n" + title);
+  let ko = 0;
+  for (const [id, f] of Object.entries(list)) {
+    try {
+      const dl = await download(id, f, cache);
+      if (dl === "absent") { failed.push(`${id} : pas dans le cache`); ko++; continue; }
+      const out = path.join(dir, `${id}.webp`);
+      const [a, b, done] = await convert(rawPath(id, f, cache), out, {width: WIDTH, height: WIDTH * 9 / 16, position: "top"});
+      const [, c, done2] = await convert(out, path.join(dir, `${id}-s.webp`), {width: THUMB, height: THUMB});
+      before += a; after += b + c; if (done) converted++; if (done2) converted++;
+      console.log(`${id.padEnd(12)}  ${dl.padEnd(5)}  ${kb(a).padStart(8)} -> ${kb(b).padStart(7)} + ${kb(c).padStart(5)}${done || done2 ? "" : "  (déjà à jour)"}`);
+    } catch (e) {
+      failed.push(`${id} : ${e.message} (${wikiUrl(f)})`); ko++;
+      console.log(`${id.padEnd(12)}  ÉCHEC  ${e.message}`);
+    }
+  }
+  return ko;
+}
+const lFailed = await wide("Lieux", LIEUX, L_CACHE, L_OUT);
+const gFailed = await wide("Gangs", GANGS, G_CACHE, G_OUT);
 
-console.log(`\n${Object.keys(FILES).length - (failed.length - pFailed)}/${Object.keys(FILES).length} images de missions et ${Object.keys(PERSOS).length - pFailed}/${Object.keys(PERSOS).length} portraits prêts, ${converted} images converties au total.`);
+// signale les .webp qui ne correspondent plus à aucune mission, aucun perso, lieu ou gang de la liste
+const stale = (await readdir(OUT)).filter(x => x.endsWith(".webp") && !FILES[x.replace(".webp", "")])
+  .concat((await readdir(P_OUT)).filter(x => x.endsWith(".webp") && !PERSOS[x.replace(/(-s)?\.webp$/, "")]).map(x => "persos/" + x))
+  .concat((await readdir(L_OUT)).filter(x => x.endsWith(".webp") && !LIEUX[x.replace(/(-s)?\.webp$/, "")]).map(x => "lieux/" + x))
+  .concat((await readdir(G_OUT)).filter(x => x.endsWith(".webp") && !GANGS[x.replace(/(-s)?\.webp$/, "")]).map(x => "gangs/" + x));
+
+console.log(`\n${Object.keys(FILES).length - (failed.length - pFailed - lFailed - gFailed)}/${Object.keys(FILES).length} images de missions, ${Object.keys(PERSOS).length - pFailed}/${Object.keys(PERSOS).length} portraits, ${Object.keys(LIEUX).length - lFailed}/${Object.keys(LIEUX).length} lieux et ${Object.keys(GANGS).length - gFailed}/${Object.keys(GANGS).length} gangs prêts, ${converted} images converties au total.`);
 console.log(`Poids : ${kb(before)} en original -> ${kb(after)} en WebP (${before ? Math.round((1 - after / before) * 100) : 0} % de moins).`);
 if (stale.length) console.log(`Fichiers en trop dans img/ : ${stale.join(", ")}`);
 if (failed.length) { console.log("\nÉchecs :\n  " + failed.join("\n  ")); process.exitCode = 1; }

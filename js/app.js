@@ -1,19 +1,33 @@
 (()=>{
 "use strict";
-const {CH,M,PERSOS,IMG}=window.GTA;
+const {CH,M,PERSOS,LIEUX,GANGS,IMG}=window.GTA;
 const LAST=CH.length;
 const chOf=n=>(CH.find(c=>n<=c.last)||CH[LAST-1]).n;
-// k : "m" mission, "p" personnage. Un perso prend le chapitre de sa première mission
+// k : "m" mission, "p" personnage, "l" lieu, "g" gang. Un perso, un lieu ou un gang prend le chapitre de sa première mission
 const MS=M.map(([n,name,w,s,songs])=>({k:"m",id:"m"+n,n,name,w,s,songs:songs||[],ch:chOf(n)}));
 const PS=PERSOS.map(([key,name,rank,s,ms])=>({k:"p",id:"p-"+key,key,name,rank,s,ms,first:ms[0],ch:chOf(ms[0])})).sort((a,b)=>a.first-b.first);
-const BY=Object.fromEntries([...MS,...PS].map(x=>[x.id,x]));
+// lieux et gangs sans mission : visibles dès le chapitre 1 et rangés à la fin. sub : ligne de présentation (type et endroit)
+const since=ms=>({ms,first:ms[0],ch:ms.length?chOf(ms[0]):1}),byFirst=(a,b)=>(a.first??1e3)-(b.first??1e3);
+// lieux : own = missions propres au lieu, ms = avec celles des lieux qu'il contient
+const LT={r:"Région",v:"Ville",q:"Quartier"};
+const LS=LIEUX.map(([key,name,type,at,s,own])=>{
+  const ms=[...new Set([...own,...LIEUX.filter(x=>x[3]===key).flatMap(x=>x[5])])].sort((a,b)=>a-b);
+  const where=LIEUX.find(x=>x[0]===at)?.[1]||at;
+  return {k:"l",id:"l-"+key,key,name,type,where,sub:LT[type]+" · "+where,s,own,...since(ms)};
+}).sort(byFirst);
+const GS=GANGS.map(([key,name,type,kind,where,s,ms])=>({k:"g",id:"g-"+key,key,name,type,sub:kind+" · "+where,s,...since(ms)})).sort(byFirst);
+const BY=Object.fromEntries([...MS,...PS,...LS,...GS].map(x=>[x.id,x]));
 // persos croisés dans chaque mission ; Jason et Lucia viennent du champ perso de la mission
 const IN={};PS.forEach(p=>{if(p.rank<2)p.ms.forEach(n=>(IN[n]=IN[n]||[]).push(p))});
+// lieux où se passe chaque mission, du plus précis au plus large
+const AT={};[..."qvr"].forEach(t=>LS.forEach(l=>{if(l.type===t)l.own.forEach(n=>(AT[n]=AT[n]||[]).push(l))}));
+const places=m=>AT[m.n]||[];
+const foes=m=>GS.filter(g=>g.ms.includes(m.n));
 const cast=m=>[m.w.includes("J")&&BY["p-jason"],m.w.includes("L")&&BY["p-lucia"],...(IN[m.n]||[])].filter(Boolean);
 const TIERS=[["S","Culte"],["A","Excellente"],["B","Solide"],["C","Correcte"],["D","Oubliable"]];
 const WHO={J:"Jason",L:"Lucia",JL:"Jason & Lucia","":"Perso non précisé"};
 
-/* ---------- Les deux classements ---------- */
+/* ---------- Les classements ---------- */
 // f : nom féminin (accords « classées », « placée »…)
 const MODES={
   m:{items:MS,key:"gta6-tier-v1",one:"mission",many:"missions",f:1,title:"Les missions de GTA VI",
@@ -21,7 +35,13 @@ const MODES={
      segLabel:"Personnage jouable",seg:[["","Tous"],["J","Jason"],["L","Lucia"],["JL","Duo"]]},
   p:{items:PS,key:"gta6-tier-persos-v1",one:"personnage",many:"personnages",f:0,title:"Les personnages de GTA VI",
      q:"Chercher un personnage, un rôle…",hint:"Survole un personnage pour son rôle, clique pour le noter.",
-     segLabel:"Importance",seg:[["","Tous"],["1","Principaux"],["0","Secondaires"]]}
+     segLabel:"Importance",seg:[["","Tous"],["1","Principaux"],["0","Secondaires"]]},
+  l:{items:LS,key:"gta6-tier-lieux-v1",one:"lieu",many:"lieux",f:0,title:"Les lieux de GTA VI",
+     q:"Chercher une ville, un quartier…",hint:"Survole un lieu pour le découvrir, clique pour le noter.",
+     segLabel:"Type de lieu",seg:[["","Tous"],["r","Régions"],["v","Villes"],["q","Quartiers"]]},
+  g:{items:GS,key:"gta6-tier-gangs-v1",one:"gang",many:"gangs",f:0,title:"Les gangs de GTA VI",
+     q:"Chercher un gang, un territoire…",hint:"Survole un gang pour le découvrir, clique pour le noter.",
+     segLabel:"Type de groupe",seg:[["","Tous"],["g","Gangs"],["o","Organisations"]]}
 };
 const e_=d=>d.f?"e":"";
 
@@ -45,19 +65,20 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fold=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // recherche sans accents : « tomas » trouve Tomás
 
-/* ---------- Images : mission ou portrait -> chapitre -> illustration dessinée ---------- */
+/* ---------- Images : mission, portrait, lieu ou gang -> chapitre -> illustration dessinée ---------- */
 const BAD=new Set();
 const chImg=c=>`${IMG.dir}/chapitres/ch${c.n}.${IMG.ext}`;
 const mImg=m=>`${IMG.dir}/missions/${m.n}.${IMG.ext}`;
-const pImg=(p,small)=>`${IMG.dir}/persos/${p.key}${small?"-s":""}.${IMG.ext}`;
+const DIRS={p:"persos",l:"lieux",g:"gangs"};
+const xImg=(x,small)=>`${IMG.dir}/${DIRS[x.k]}/${x.key}${small?"-s":""}.${IMG.ext}`;
 function pic(c,m,eager){
-  const srcs=[m&&(m.k==="p"?pImg(m):mImg(m)),chImg(c)].filter(s=>s&&!BAD.has(s));
+  const srcs=[m&&(m.k==="m"?mImg(m):xImg(m)),chImg(c)].filter(s=>s&&!BAD.has(s));
   if(!srcs.length)return art(c);
   return `<img src="${srcs[0]}" alt="" ${eager?"":'loading="lazy"'} decoding="async" data-ch="${c.n}" data-next="${srcs[1]||""}">`;
 }
-// vignette ronde d'un perso ; à défaut, ses initiales sur la couleur de son chapitre
+// vignette d'un perso (ronde) ou d'un lieu ou gang (carrée) ; à défaut, ses initiales sur la couleur de son chapitre
 const initials=p=>p.name.split(/[\s-]+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
-function av(p){const s=pImg(p,true);return BAD.has(s)?esc(initials(p)):`<img src="${s}" alt="" decoding="async" data-av="${esc(initials(p))}">`}
+function av(p){const s=xImg(p,true);return BAD.has(s)?esc(initials(p)):`<img src="${s}" alt="" decoding="async" data-av="${esc(initials(p))}">`}
 document.addEventListener("error",e=>{
   const t=e.target;if(!(t instanceof HTMLImageElement))return;
   if(t.hasAttribute("data-hide-on-error")){t.remove();return}
@@ -142,13 +163,16 @@ function showHub(){
   $("#hubm").innerHTML=pic(CH[maxCh()-1],null,true);
   // Jason, Lucia et les derniers persos principaux débloqués
   $("#hubp").innerHTML=[...PS.filter(p=>p.rank===2),...PS.filter(p=>p.rank===1&&open(p)).slice(-4)].map(p=>`<div>${pic(CH[p.ch-1],p,true)}</div>`).join("");
+  // lieux et gangs visibles quelle que soit la progression
+  $("#hubl").innerHTML=["vicecity","keys","grassrivers","kalaga"].map(k=>BY["l-"+k]).map(l=>`<div>${pic(CH[l.ch-1],l,true)}</div>`).join("");
+  $("#hubk4").innerHTML=["kingfishers","finalchapter","ptt"].map(k=>BY["g-"+k]).map(g=>`<div>${pic(CH[g.ch-1],g,true)}</div>`).join("");
   ready($("#hub"));show("hub");
   ($(".hubcard[data-last]")||$(".hubcard")).focus();
 }
 function openMode(k){
   mode=k;store.set(MK,k);D=MODES[k];R=RS[k];
   F.ch=0;F.who="";F.q="";$("#q").value="";lastFull=null;
-  $("#ht").textContent=D.title;document.title=`Tier list des ${D.many} de GTA VI`;
+  $("#ht").textContent=D.title;
   $("#q").placeholder=D.q;$("#q").setAttribute("aria-label",`Chercher ${D.f?"une":"un"} ${D.one}`);
   $("#who").setAttribute("aria-label",D.segLabel);
   $("#who").innerHTML=D.seg.map(([v,l])=>`<button data-w="${v}" aria-pressed="${v===""}">${l}</button>`).join("");
@@ -173,9 +197,10 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- Rendu ---------- */
-// texte cherché : une mission par son nom, son résumé, ses musiques et ses persos ; un perso par son nom et son rôle
+// texte cherché : une mission par son nom, son résumé, ses musiques, ses persos, ses lieux et ses gangs ; un perso par son nom et son rôle ;
+// un lieu ou un gang par son nom, son type, sa description et son emplacement
 const HAY={};
-const hay=x=>HAY[x.id]??=fold(x.k==="m"?[x.name,x.s,...x.songs.map(s=>s[0]+" "+s[1]),...cast(x).map(p=>p.name)].join(" "):x.name+" "+x.s);
+const hay=x=>HAY[x.id]??=fold(x.k==="m"?[x.name,x.s,...x.songs.map(s=>s[0]+" "+s[1]),...cast(x).map(p=>p.name),...places(x).map(l=>l.name+" "+l.where),...foes(x).map(g=>g.name)].join(" "):[x.name,x.s,x.sub||""].join(" "));
 function vis(m){
   if(!open(m))return false;
   if(F.ch&&m.ch!==F.ch)return false;
@@ -183,13 +208,13 @@ function vis(m){
     if(F.who==="J"&&!m.w.includes("J"))return false;
     if(F.who==="L"&&!m.w.includes("L"))return false;
     if(F.who==="JL"&&m.w!=="JL")return false;
-  }else if(F.who&&String(Math.min(m.rank,1))!==F.who)return false; // les jouables comptent parmi les principaux
+  }else if(F.who&&(m.type||String(Math.min(m.rank,1)))!==F.who)return false; // les jouables comptent parmi les principaux
   if(F.q&&!hay(m).includes(F.q))return false;
   return true;
 }
 function chip(m){
   const r=R[m.id]||{};
-  const badge=m.k==="p"?`<i class="av">${av(m)}</i>`:`<i>${m.n}</i>`;
+  const badge=m.k==="m"?`<i>${m.n}</i>`:`<i class="av${m.k==="p"?"":" sq"}">${av(m)}</i>`;
   return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc};view-transition-name:${m.id}">${badge}<span>${esc(m.name)}</span>${m.songs?.length?'<svg class="ic" aria-label="musique"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
 }
 function renderChaps(){
@@ -257,7 +282,7 @@ document.addEventListener("load",e=>{const t=e.target;if(t instanceof HTMLImageE
 const tip=$("#tip");let dragId=null;
 function showTip(c){
   const m=BY[c.dataset.id];if(!m||dragId)return;const r=R[m.id]||{};
-  const p=m.k==="p",k=p?(m.rank===2?"Personnage jouable":`Chapitre ${m.ch} · dès la mission ${m.first}`):`Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}`;
+  const p=m.k==="p",k=m.sub?`${esc(m.sub)}${m.first?` · dès la mission ${m.first}`:""}`:p?(m.rank===2?"Personnage jouable":`Chapitre ${m.ch} · dès la mission ${m.first}`):`Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}`;
   tip.innerHTML=`<div class="tipimg${p?" pt":""}">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">${k}</div><h3>${esc(m.name)}</h3><p>${esc(m.s)}</p>${m.songs?.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?" (signalé)":""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?"Rang "+r.tier:""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
   ready(tip);tip.classList.add("on");
   const b=c.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
@@ -297,7 +322,7 @@ document.addEventListener("drop",e=>{
   setTier(id,t,o);
 });
 
-/* ---------- Fiche mission ---------- */
+/* ---------- Fiche d'une mission, d'un perso, d'un lieu ou d'un gang ---------- */
 const dr=$("#drawer"),scrim=$("#scrim");let openId=null;
 function songLinks(s){
   if(s[0].startsWith("Titre non"))return "";
@@ -306,7 +331,9 @@ function songLinks(s){
 }
 // perso vu depuis une mission ; sa couleur est celle de son chapitre d'apparition
 const castItem=p=>`<li style="--cc:${CH[p.ch-1].cc}"><i class="av">${av(p)}</i><span>${esc(p.name)}</span></li>`;
-// mission vue depuis la fiche d'un perso, avec le rang qu'on lui a donné dans l'autre classement
+// lieu ou gang vu depuis une mission
+const placeItem=l=>`<li class="sq" style="--cc:${CH[l.ch-1].cc}"><i class="av">${av(l)}</i><span>${esc(l.name)}</span></li>`;
+// mission vue depuis la fiche d'un perso, d'un lieu ou d'un gang, avec le rang qu'on lui a donné dans l'autre classement
 const missionItem=m=>{const t=RS.m[m.id]?.tier;return `<li style="--cc:${CH[m.ch-1].cc}"><i>${m.n}</i><span>${esc(m.name)}</span>${t?`<b style="--tc:var(--t${t})" title="Mon rang pour cette mission">${t}</b>`:""}</li>`};
 function openM(id,dir){
   const m=BY[id];if(!m||!open(m)||m.k!==mode)return;openId=id;hideTip();const r=R[id]||{},c=CH[m.ch-1],p=m.k==="p";
@@ -314,14 +341,21 @@ function openM(id,dir){
   const rate=`<h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
   <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>`;
   let head,more;
-  if(p){
+  if(m.sub){
+    const ms=m.ms.map(n=>BY["m"+n]).filter(open);
+    head=`<div class="dk">${esc(m.sub)}${m.first?` · chapitre ${m.ch}, dès la mission ${m.first}`:""}</div>`;
+    const l=m.k==="l";
+    more=`<h3>${l?"Missions sur place":"Ses missions"}</h3>${ms.length?`<ul class="mlist">${ms.map(missionItem).join("")}</ul>`:`<p class="muted">Aucune mission principale relevée${l?" ici : un lieu à explorer librement":" : un gang à croiser en dehors de l'histoire"}.</p>`}`;
+  }else if(p){
     const ms=m.rank===2?null:m.ms.map(n=>BY["m"+n]).filter(open);
     head=`<div class="dk">${m.rank===2?"Personnage jouable":`Chapitre ${m.ch} · ${esc(c.t)} · dès la mission ${m.first}`}</div>`;
     more=`<h3>Ses missions</h3>${ms?`<ul class="mlist">${ms.map(missionItem).join("")}</ul>`:'<p class="muted">Personnage jouable, au cœur de presque toutes les missions.</p>'}`;
   }else{
-    const cs=cast(m);
+    const cs=cast(m),ps=places(m),gs=foes(m);
     head=`<div class="dk">Chapitre ${m.ch} · ${esc(c.t)} · mission ${m.n} · ${WHO[m.w]}</div>`;
     more=`<h3>Personnages croisés</h3>${cs.length?`<ul class="cast">${cs.map(castItem).join("")}</ul>`:'<p class="muted">Aucun personnage relevé pour cette mission.</p>'}
+  <h3>Lieux visités</h3>${ps.length?`<ul class="cast">${ps.map(placeItem).join("")}</ul>`:'<p class="muted">Aucun lieu relevé pour cette mission.</p>'}
+  ${gs.length?`<h3>Gangs croisés</h3><ul class="cast">${gs.map(placeItem).join("")}</ul>`:""}
   <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}`;
   }
   dr.innerHTML=`<div class="dart${p?" pt":""}">${pic(c,m,true)}<button class="dx" id="dx" aria-label="Fermer">×</button></div><div class="dbody">
@@ -329,7 +363,7 @@ function openM(id,dir){
   <p class="dsum">${esc(m.s)}</p>
   ${rate}
   ${more}
-  <div class="dnav"><button class="btn" data-go="${prev?prev.id:""}" ${prev?"":"disabled"}>${p?"Personnage précédent":"Mission précédente"}</button><button class="btn" data-go="${next?next.id:""}" ${next?"":"disabled"}>Suivant${e_(D)}</button></div></div>`;
+  <div class="dnav"><button class="btn" data-go="${prev?prev.id:""}" ${prev?"":"disabled"}>${D.one[0].toUpperCase()+D.one.slice(1)} précédent${e_(D)}</button><button class="btn" data-go="${next?next.id:""}" ${next?"":"disabled"}>Suivant${e_(D)}</button></div></div>`;
   // ouverture : les blocs arrivent en cascade ; précédente/suivante : la fiche glisse dans le sens de la navigation
   dr.dataset.fx=dir||"open";if(dir)dr.scrollTop=0;ready(dr);
   [...dr.querySelector(".dbody").children].forEach((el,i)=>el.style.setProperty("--i",i));

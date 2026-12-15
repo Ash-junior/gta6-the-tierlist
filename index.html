@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tier list des missions de GTA VI</title>
-<meta name="description" content="Note et classe en tier list les missions et les personnages de l'histoire de GTA VI, sans spoiler : le site n'affiche que les chapitres que tu as atteints.">
+<title>GTA VI - The Tier list</title>
+<meta name="description" content="Note et classe en tier list les missions, les personnages, les lieux et les gangs de l'histoire de GTA VI, sans spoiler : le site n'affiche que les chapitres que tu as atteints.">
 <meta name="theme-color" content="#ff3d7f">
 <link rel="icon" href="img/favicon/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon/favicon-32.png" sizes="32x32" type="image/png">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap">
 <!-- ?v= : à changer à chaque mise en ligne, sinon les navigateurs gardent l'ancien CSS/JS en cache (10 min sur GitHub Pages) -->
-<link rel="stylesheet" href="css/style.css?v=2026-12-14">
+<link rel="stylesheet" href="css/style.css?v=2026-12-15b">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -29,7 +29,7 @@
   <div class="onbc">
     <div class="k">Avant de commencer</div>
     <h1 id="onbt">Où en es-tu dans l'histoire ?</h1>
-    <p>Le site cache tout ce qui vient après ton chapitre actuel. Aucune mission, aucun personnage, aucun titre de chapitre suivant ne sera affiché.</p>
+    <p>Le site cache tout ce qui vient après ton chapitre actuel. Aucune mission, aucun personnage, aucun lieu, gang ou titre de chapitre à venir ne sera affiché.</p>
     <div class="stepper">
       <button id="sm" aria-label="Chapitre précédent">−</button>
       <div class="stepval" aria-live="polite"><small id="svl">Chapitre</small><b id="svn">1</b></div>
@@ -40,7 +40,7 @@
   </div>
 </section>
 
-<!-- Écran 2 : choix du classement (missions ou personnages) -->
+<!-- Écran 2 : choix du classement (missions, personnages, lieux ou gangs) -->
 <section class="onb hub" id="hub" hidden aria-labelledby="hubt">
   <img class="bgimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
   <div class="onbc hubc">
@@ -49,6 +49,8 @@
     <div class="hubg">
       <button class="hubcard" data-mode="m"><div class="hubart" id="hubm"></div><b>Les missions</b><small></small></button>
       <button class="hubcard" data-mode="p"><div class="hubart mosaic" id="hubp"></div><b>Les personnages</b><small></small></button>
+      <button class="hubcard" data-mode="l"><div class="hubart mosaic four" id="hubl"></div><b>Les lieux</b><small></small></button>
+      <button class="hubcard" data-mode="g"><div class="hubart mosaic three" id="hubk4"></div><b>Les gangs</b><small></small></button>
     </div>
     <button class="onbalt" id="hubback">Modifier ma progression</button>
   </div>
@@ -81,7 +83,7 @@
   <div class="band" style="padding-block:0">
     <div class="wrap tools" role="toolbar" aria-label="Filtres et actions">
       <input class="search" id="q" type="search" placeholder="Chercher une mission, un perso, un son…" aria-label="Chercher une mission">
-      <!-- boutons selon le classement : perso jouable (missions) ou importance (personnages) -->
+      <!-- boutons selon le classement : perso jouable (missions), importance (personnages) ou type (lieux, gangs) -->
       <div class="seg" id="who" role="group"></div>
       <!-- filtre de chapitre : s'ajoute au perso et à la recherche, synchronisé avec les vignettes -->
       <div class="chsel" id="chsel">
@@ -123,6 +125,20 @@
           </ul>
         </div>
         <div>
+          <h3>Lieux</h3>
+          <ul>
+            <li><a href="https://gta.wiki/w/Category:Locations_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : lieux de GTA VI</a></li>
+            <li><a href="https://gta.wiki/w/Missions_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : lieux visités en mission</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Gangs</h3>
+          <ul>
+            <li><a href="https://gta.wiki/w/Category:Organizations_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : organisations de GTA VI</a></li>
+            <li><a href="https://playday.one/2026/11/18/all-the-gangs-and-criminals-in-gta-6/" target="_blank" rel="noopener">DayOne : gangs et criminels de GTA 6</a></li>
+          </ul>
+        </div>
+        <div>
           <h3>Musiques des missions</h3>
           <ul>
             <li><a href="https://www.beneathsong.com/blog/gta-6-mission-songs/" target="_blank" rel="noopener">BeneathSong : GTA 6 mission songs</a></li>
@@ -136,7 +152,8 @@
             <li>Résumés réécrits pour ce site, sans détails de fin.</li>
             <li>Musiques « signalé » : relevées mais pas encore confirmées.</li>
             <li>Le découpage des missions varie un peu d'un guide à l'autre.</li>
-            <li>Un personnage apparaît à partir de sa première mission principale.</li>
+            <li>Un personnage, un lieu ou un gang apparaît à partir de sa première mission principale.</li>
+            <li>Les lieux et les gangs sans mission principale sont visibles dès le chapitre 1.</li>
           </ul>
         </div>
       </div>
@@ -150,7 +167,7 @@
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Fiche"></aside>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/data.js?v=2026-12-14"></script>
-<script src="js/app.js?v=2026-12-14"></script>
+<script src="js/data.js?v=2026-12-15b"></script>
+<script src="js/app.js?v=2026-12-15b"></script>
 </body>
 </html>

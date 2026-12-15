@@ -19,6 +19,23 @@
  *   Rôle : tel qu'à sa première apparition, sans rien révéler de la suite.
  *   Image : img/persos/<id>.webp (portrait) et img/persos/<id>-s.webp (vignette carrée), générées par tools/images.mjs.
  *   Source : gta.wiki (page « Characters in GTA VI », fiches des persos et des missions).
+ *
+ * LIEUX : [id, nom, type ("r" région, "v" ville, "q" quartier), où, description, missions]
+ *   où : id d'un autre lieu de la liste, ou texte libre (comté).
+ *   missions : missions principales où l'on se rend vraiment sur place (un lieu seulement cité ne compte pas).
+ *   Chacune va au lieu le plus précis : une ville ou une région reprend d'elle-même celles des lieux qu'elle contient.
+ *   Comme pour les persos, la première donne le chapitre d'apparition ; sans mission, le lieu est visible dès le chapitre 1.
+ *   Non relevé faute de fiche ou de lieu précis : missions 24, 49 et 61.
+ *   Image : img/lieux/<id>.webp (16:9) et img/lieux/<id>-s.webp (vignette carrée), générées par tools/images.mjs.
+ *   Source : gta.wiki (fiches des lieux et des missions).
+ *
+ * GANGS : [id, nom, type ("g" gang, "o" organisation), genre, territoire, description, missions]
+ *   Seulement les vrais gangs et organisations criminelles ou armées, pas les équipes de l'histoire (Raul, Kordell…).
+ *   missions : missions principales où l'on a vraiment affaire à eux (être seulement cité ne compte pas).
+ *   Même règle de chapitre que les lieux. Dardan passe dès la mission 11, mais comme simple chauffeur :
+ *   la mafia albanaise commence donc à la 33.
+ *   Image : img/gangs/<id>.webp (16:9) et img/gangs/<id>-s.webp (vignette carrée), générées par tools/images.mjs.
+ *   Source : gta.wiki (fiches des gangs et des missions).
  */
 window.GTA={
   IMG:{dir:"img",ext:"webp"},
@@ -42,7 +59,7 @@ window.GTA={
 [10,"Feng Shui","J","Jason et Cal réaménagent la maison avant le retour de Lucia, puis session jeux vidéo."],
 [11,"Coming Home","J","Lucia sort de prison ; Jason la récupère et l'emmène au Rusty Anchor.",[["Crazy for You","Lana Del Rey"]]],
 [12,"Buck Me","J","Ouverture d'un compte Fleeca pour encaisser la paie des travaux d'intérêt général de Lucia."],
-[13,"Clean Up After Donnie","J","Un colis perdu par Donnie émet un signal depuis un coin de pêche de Hamlet."],
+[13,"Clean Up After Donnie","J","Un colis perdu par Donnie émet un signal depuis les marais des Grassrivers."],
 [14,"Down to Earth","J","Vol de contrebande en hydravion, avec Lucia à bord."],
 [15,"Clear Skies","J","Escorte de l'avion de Pilot Pete aux côtés de Donnie, jusqu'à ce que le deal dérape.",[["Buy U a Drank","T-Pain","À la radio"]]],
 [16,"Day Release","JL","Mattia et Kat embarquent le couple pour une journée en mer, puis une soirée.",[["Run Away With Me (Overmono Pegassi Mix)","Carly Rae Jepsen"]]],
@@ -183,5 +200,60 @@ window.GTA={
 ["liz","Liz Jackson",0,"Ancienne des ORCAs de la Navy, engagée par Giorgio Gallo.",[85,88,89]],
 ["niko","Niko Bellic",0,"Tueur à gages au service d'un syndicat du crime albanais.",[86,89]],
 ["danica","Danica Howard",0,"Procureure de l'État de Leonida.",[90,91]]
+],
+  LIEUX:[
+["keys","Leonida Keys","r","Comté de Mariana","Un chapelet d'îles tropicales reliées par des ponts, à l'extrême sud de l'État.",[6,85]],
+["grassrivers","Grassrivers","r","Comté de Mariana","Des marais et des mangroves à perte de vue, royaume des alligators et des hydroglisseurs.",[2,13,14,17,20]],
+["kalaga","Mount Kalaga National Park","r","Comté de Lummox","Forêts, canyons et montagnes à la frontière nord : chasse, pêche et pistes tout-terrain.",[]],
+["lake","Lake Leonida","r","Comtés de Kelly et Leonard","Le plus grand lac de l'État, bordé de marécages et presque sans constructions.",[]],
+["vicecity","Vice City","v","Comté de Vice-Dale","La métropole de Leonida : néons, gratte-ciel, fêtes et argent facile.",[54,72,79,81,82]],
+["vicebeach","Vice Beach","v","Comté de Vice-Dale","La voisine balnéaire de Vice City, ses plages, ses nuits et ses façades Art déco.",[85,89]],
+["gellhorn","Port Gellhorn","v","Comté de Kelly","La côte oubliée : motels bon marché, attractions fermées et centres commerciaux vides.",[23,25,26,27,28,29,30,31,32,33]],
+["keylento","Key Lento","v","keys","L'île la plus peuplée des Keys, étirée le long de la Sunbelt Highway.",[2,3,4,5,7,8,9,10,11,12,13,14,16,17,18,19,20,21]],
+["hamlet","Hamlet","v","Comté de Vice-Dale","Banlieue au sud de Vice City, porte d'entrée des Grassrivers et des Keys, dominée par sa prison.",[1,6,11,30,38,39,53,90]],
+["capri","Capri","v","Comté de Mariana","La troisième ville de l'État, chic et côtière, avec ses boutiques de luxe et ses villas sur l'eau.",[37]],
+["watson","Watson Bay","v","grassrivers","Petite ville portuaire perdue au milieu des Grassrivers, entre marinas et bars sur pilotis.",[30,54]],
+["southwind","Southwind","v","keys","Minuscule bourg de Goose Key, au point de départ de l'U.S. Route 1.",[15]],
+["ambrosia","Ambrosia","v","Comté de Kelly","La ville du sucre : une immense raffinerie et des champs de canne qui brûlent à l'horizon.",[30,37]],
+["grayson","Grayson","v","Comté de Lummox","Une poignée de bâtiments à flanc de montagne au bord de la baie de San Malo.",[]],
+["millport","Millport","v","Comté de Lummox","Port du nord-est qui vit au rythme de sa papeterie et de l'exploitation forestière.",[]],
+["bonanza","Bonanza","v","Comté de Lummox","Ancien port minier à la pointe nord de Leonida, presque à l'abandon.",[]],
+["waning","Waning Sands","v","Comté de Leonard","Banlieue côtière en plein chantier au nord de Vice City, avec ses lotissements tout neufs.",[51]],
+["belville","Belville","v","Comté de Leonard","Banlieue pavillonnaire typique, posée entre les champs de canne et les canaux.",[]],
+["balsero","Balsero","q","vicecity","Zone industrielle au nord de l'aéroport, entre gare de triage et cimenterie.",[42]],
+["bayside","Bayside","q","vicecity","Tours d'habitation avec vue directe sur la baie.",[36,37,45,46,57,60,62]],
+["crosstown","Crosstown","q","vicecity","Le carrefour de la ville, au pied des échangeurs, où se trouve le Jack of Hearts.",[34,35,43,44,46,52,56,65,74]],
+["downtown","Downtown Vice City","q","vicecity","Le centre-ville, ses gratte-ciel et son front de mer.",[16,58,63,64,76,90]],
+["laperle","La Perle","q","vicecity","Le quartier haïtien, reconnaissable à ses fresques murales.",[35,40,41,47]],
+["littlecuba","Little Cuba","q","vicecity","Le cœur cubain de la ville, ses cafés et ses petits commerces.",[44,64,80]],
+["peacock","Peacock Bay","q","vicecity","Quartier verdoyant du bord de baie, avec sa marina.",[38,47]],
+["port","Port Vice City","q","vicecity","Le port : conteneurs, grues géantes et paquebots de croisière.",[36,88]],
+["rockridge","Rockridge","q","vicecity","Quartier d'immeubles au bord du fleuve, où se trouvent l'hôpital et un grand stade.",[21,22,41,44,57,81]],
+["salton","Salton","q","vicecity","Quartier coincé entre Tequesta et l'aéroport international.",[42,43,44,75,76]],
+["southside","Southside","q","vicecity","Quartier populaire et commerçant du sud de la ville, autour d'El Joven Boulevard.",[]],
+["stockyard","Stockyard","q","vicecity","Anciens entrepôts devenus quartier d'artistes, couverts de street art.",[35,43,47,48,51,52,53,55,58,59,67,71,79,81,82]],
+["tequesta","Tequesta","q","vicecity","Le quartier d'affaires, avec la plus haute tour de Leonida.",[50,51,59,65,66,71,89]],
+["retreat","Tequesta Retreat","q","vicecity","Île artificielle couverte de résidences de luxe, reliée à Tequesta par un pont.",[84,85,86,87,88,89,90,91]],
+["decor","Vice Decor District","q","vicecity","Le quartier du design : placettes piétonnes et boutiques haut de gamme.",[]],
+["oceanbeach","Ocean Beach","q","vicebeach","Shore Drive, sable blanc et hôtels Art déco : la carte postale.",[36,45,48,68,69,77,78,82,83]],
+["washbeach","Washington Beach","q","vicebeach","La partie nord de l'île, touristique et bordée d'hôtels.",[16,48,60,67,70,71,80,83]],
+["leaflinks","Leaf Links","q","vicebeach","Une île privée occupée par un golf et son country club.",[]],
+["starfish","Starfish Island","q","vicebeach","Île ovale réservée aux très riches et à leurs villas au bord de l'eau.",[73,74]],
+["rialto","Rialto Islands","q","vicebeach","Trois îles résidentielles posées sur la chaussée à péage entre Vice City et Vice Beach.",[16,45]],
+["washisland","Washington Island","q","vicebeach","Petite île dense de résidences et de boutiques, au large de Washington Beach.",[68]]
+],
+  GANGS:[
+["kingfishers","Kingfishers","g","Contrebandiers","Grassrivers","Nés dans les marais, ils en connaissent chaque recoin et s'en servent pour faire passer la drogue.",[2,3,13,17]],
+["finalchapter","Final Chapter MC","g","Club de motards","Ambrosia","Patriotes et généreux en public ; trafiquants de meth et racketteurs en coulisses.",[15]],
+["kolt","Kolt & Associates","g","Clan familial","Port Gellhorn","Le clan qui tient le trafic d'antidouleurs, souvent trafiqués, sur toute la côte du golfe.",[26,29]],
+["m7","M7","g","Gang de rue","Hamlet","Gang salvadorien aux visages tatoués, connu pour sa violence extrême et ses extorsions.",[38,39,90]],
+["san4san","San4San","g","Gang de rue","La Perle","Gang haïtien installé depuis des décennies, au cœur de la scène musicale et du trafic de drogue.",[40,41,57]],
+["guardia","Guardia Brothers","g","Gang de rue","Little Cuba","Mafieux cubains de génération en génération, avec un doigt dans toutes les combines de la ville.",[36,47]],
+["cashcity","Cash City","g","Gang de rue","Comté de Vice-Dale","Le gang que le rappeur DWNPLY paie pour sa protection.",[52,56,66,77]],
+["ptt","PTT Youngin$","g","Gang de rue","Southside","De jeunes gangsters accros au buzz, aussi connus pour leurs vidéos que pour leur violence imprévisible.",[]],
+["polilla","La Polilla Negra","o","Cartel","Colombie","Le plus grand cartel de Colombie, formé d'anciens paramilitaires, avec Leonida comme porte d'entrée.",[50,51,54,59]],
+["albanais","Mafia albanaise","o","Syndicat du crime","Europe","Malgré son nom, un syndicat multinational qui réunit des truands de tous les Balkans.",[33,84,85,86,87,89,90,91]],
+["russes","Mafia russe","o","Mafia","Vice Beach","Des spécialistes de la contrefaçon qui écoulent de fausses montres de luxe.",[68]],
+["fap","Fuerzas Armadas Populares","o","Groupe armé","Colombie","Les FAP, des révolutionnaires colombiens qui en veulent à la chaîne Megamundo.",[64,73,76]]
 ]
 };
