@@ -1,21 +1,20 @@
 (()=>{
 "use strict";
-const {CH,M,PERSOS,LIEUX,GANGS,IMG}=window.GTA;
+const {CH,M,PERSOS,LIEUX,GANGS,IMG}=window.GTA,EN=window.GTA_EN,I18N=window.I18N;
 const LAST=CH.length;
 const chOf=n=>(CH.find(c=>n<=c.last)||CH[LAST-1]).n;
+// Les textes affichés (s, songs, where, sub, nom des gangs) sont remplis par localize(), selon la langue.
 // k : "m" mission, "p" personnage, "l" lieu, "g" gang. Un perso, un lieu ou un gang prend le chapitre de sa première mission
-const MS=M.map(([n,name,w,s,songs])=>({k:"m",id:"m"+n,n,name,w,s,songs:songs||[],ch:chOf(n)}));
-const PS=PERSOS.map(([key,name,rank,s,ms])=>({k:"p",id:"p-"+key,key,name,rank,s,ms,first:ms[0],ch:chOf(ms[0])})).sort((a,b)=>a.first-b.first);
-// lieux et gangs sans mission : visibles dès le chapitre 1 et rangés à la fin. sub : ligne de présentation (type et endroit)
+const MS=M.map(([n,name,w])=>({k:"m",id:"m"+n,n,name,w,ch:chOf(n)}));
+const PS=PERSOS.map(([key,name,rank,,ms])=>({k:"p",id:"p-"+key,key,name,rank,ms,first:ms[0],ch:chOf(ms[0])})).sort((a,b)=>a.first-b.first);
+// lieux et gangs sans mission : visibles dès le chapitre 1 et rangés à la fin
 const since=ms=>({ms,first:ms[0],ch:ms.length?chOf(ms[0]):1}),byFirst=(a,b)=>(a.first??1e3)-(b.first??1e3);
 // lieux : own = missions propres au lieu, ms = avec celles des lieux qu'il contient
-const LT={r:"Région",v:"Ville",q:"Quartier"};
-const LS=LIEUX.map(([key,name,type,at,s,own])=>{
+const LS=LIEUX.map(([key,name,type,,,own])=>{
   const ms=[...new Set([...own,...LIEUX.filter(x=>x[3]===key).flatMap(x=>x[5])])].sort((a,b)=>a-b);
-  const where=LIEUX.find(x=>x[0]===at)?.[1]||at;
-  return {k:"l",id:"l-"+key,key,name,type,where,sub:LT[type]+" · "+where,s,own,...since(ms)};
+  return {k:"l",id:"l-"+key,key,name,type,own,...since(ms)};
 }).sort(byFirst);
-const GS=GANGS.map(([key,name,type,kind,where,s,ms])=>({k:"g",id:"g-"+key,key,name,type,sub:kind+" · "+where,s,...since(ms)})).sort(byFirst);
+const GS=GANGS.map(([key,name,type,,,,ms])=>({k:"g",id:"g-"+key,key,name,type,...since(ms)})).sort(byFirst);
 const BY=Object.fromEntries([...MS,...PS,...LS,...GS].map(x=>[x.id,x]));
 // persos croisés dans chaque mission ; Jason et Lucia viennent du champ perso de la mission
 const IN={};PS.forEach(p=>{if(p.rank<2)p.ms.forEach(n=>(IN[n]=IN[n]||[]).push(p))});
@@ -24,32 +23,22 @@ const AT={};[..."qvr"].forEach(t=>LS.forEach(l=>{if(l.type===t)l.own.forEach(n=>
 const places=m=>AT[m.n]||[];
 const foes=m=>GS.filter(g=>g.ms.includes(m.n));
 const cast=m=>[m.w.includes("J")&&BY["p-jason"],m.w.includes("L")&&BY["p-lucia"],...(IN[m.n]||[])].filter(Boolean);
-const TIERS=[["S","Culte"],["A","Excellente"],["B","Solide"],["C","Correcte"],["D","Oubliable"]];
-const WHO={J:"Jason",L:"Lucia",JL:"Jason & Lucia","":"Perso non précisé"};
+const TIERS=[..."SABCD"];
 
 /* ---------- Les classements ---------- */
-// f : nom féminin (accords « classées », « placée »…)
+// seg : valeurs du filtre à boutons ; les textes de chaque classement sont dans js/i18n.js (T.modes)
 const MODES={
-  m:{items:MS,key:"gta6-tier-v1",one:"mission",many:"missions",f:1,title:"Les missions de GTA VI",
-     q:"Chercher une mission, un perso, un son…",hint:"Survole une mission pour son résumé, clique pour la noter.",
-     segLabel:"Personnage jouable",seg:[["","Tous"],["J","Jason"],["L","Lucia"],["JL","Duo"]]},
-  p:{items:PS,key:"gta6-tier-persos-v1",one:"personnage",many:"personnages",f:0,title:"Les personnages de GTA VI",
-     q:"Chercher un personnage, un rôle…",hint:"Survole un personnage pour son rôle, clique pour le noter.",
-     segLabel:"Importance",seg:[["","Tous"],["1","Principaux"],["0","Secondaires"]]},
-  l:{items:LS,key:"gta6-tier-lieux-v1",one:"lieu",many:"lieux",f:0,title:"Les lieux de GTA VI",
-     q:"Chercher une ville, un quartier…",hint:"Survole un lieu pour le découvrir, clique pour le noter.",
-     segLabel:"Type de lieu",seg:[["","Tous"],["r","Régions"],["v","Villes"],["q","Quartiers"]]},
-  g:{items:GS,key:"gta6-tier-gangs-v1",one:"gang",many:"gangs",f:0,title:"Les gangs de GTA VI",
-     q:"Chercher un gang, un territoire…",hint:"Survole un gang pour le découvrir, clique pour le noter.",
-     segLabel:"Type de groupe",seg:[["","Tous"],["g","Gangs"],["o","Organisations"]]}
+  m:{items:MS,key:"gta6-tier-v1",seg:["","J","L","JL"]},
+  p:{items:PS,key:"gta6-tier-persos-v1",seg:["","1","0"]},
+  l:{items:LS,key:"gta6-tier-lieux-v1",seg:["","r","v","q"]},
+  g:{items:GS,key:"gta6-tier-gangs-v1",seg:["","g","o"]}
 };
-const e_=d=>d.f?"e":"";
 
 /* ---------- Stockage (localStorage) ---------- */
-const PK="gta6-progress",MK="gta6-mode";
+const PK="gta6-progress",MK="gta6-mode",LK="gta6-lang";
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){flash("Impossible d'enregistrer dans ce navigateur")}}
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){flash(T.noStore)}}
 };
 const RS={};for(const k in MODES){const r=store.get(MODES[k].key,{});RS[k]=r&&typeof r==="object"?r:{}}
 let P=+store.get(PK,0)||0;          // 0 = pas encore répondu, 1..LAST = chapitre en cours, LAST+1 = histoire terminée
@@ -59,11 +48,48 @@ const F={ch:0,who:"",q:""};
 const maxCh=()=>Math.min(Math.max(P,1),LAST);
 const open=m=>m.ch<=maxCh();
 const saveR=(k=mode)=>store.set(MODES[k].key,RS[k]);
-const whereTxt=()=>P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
+const whereTxt=()=>P>LAST?T.done:T.current(maxCh());
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fold=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); // recherche sans accents : « tomas » trouve Tomás
+
+/* ---------- Langue ---------- */
+const LANGS=["fr","en"];
+// langue choisie avec le bouton FR/EN, sinon la première langue du navigateur que le site connaît, sinon l'anglais
+function detect(){
+  const saved=store.get(LK,"");if(LANGS.includes(saved))return saved;
+  const wants=navigator.languages?.length?navigator.languages:[navigator.language||""];
+  return wants.map(l=>l.slice(0,2).toLowerCase()).find(l=>LANGS.includes(l))||"en";
+}
+let lang=detect(),T=I18N[lang];
+// textes fixes de index.html ; leur version française est lue dans la page au démarrage
+// data-i18n : texte, data-i18n-label : aria-label, data-i18n-content : content (balise meta)
+const FIXED=[...document.querySelectorAll("[data-i18n],[data-i18n-label],[data-i18n-content]")].flatMap(el=>[
+  el.dataset.i18n&&{key:el.dataset.i18n,fr:el.textContent,set:v=>el.textContent=v},
+  el.dataset.i18nLabel&&{key:el.dataset.i18nLabel,fr:el.getAttribute("aria-label"),set:v=>el.setAttribute("aria-label",v)},
+  el.dataset.i18nContent&&{key:el.dataset.i18nContent,fr:el.getAttribute("content"),set:v=>el.setAttribute("content",v)}
+].filter(Boolean));
+function localize(){
+  T=I18N[lang];
+  const fr=lang==="fr",txt=s=>fr?s:EN.TXT[s]??s,pick=(map,id,s)=>fr?s:map[id]??s; // traduction absente : on garde le français
+  // songs : [titre, artiste, note, signalé, titre d'origine]
+  M.forEach(([n,,,s,songs])=>Object.assign(BY["m"+n],{s:pick(EN.M,n,s),songs:(songs||[]).map(x=>[txt(x[0]),x[1],txt(x[2]),x[3],x[0]])}));
+  PERSOS.forEach(([id,,,s])=>BY["p-"+id].s=pick(EN.PERSOS,id,s));
+  // sub : ligne de présentation (type et endroit)
+  LIEUX.forEach(([id,,type,at,s])=>{const where=LIEUX.find(x=>x[0]===at)?.[1]||txt(at);Object.assign(BY["l-"+id],{where,sub:T.type[type]+" · "+where,s:pick(EN.LIEUX,id,s)})});
+  GANGS.forEach(([id,name,,kind,where,s])=>Object.assign(BY["g-"+id],{name:txt(name),sub:txt(kind)+" · "+txt(where),s:pick(EN.GANGS,id,s)}));
+  for(const id in HAY)delete HAY[id];
+  FIXED.forEach(x=>x.set(fr?x.fr:I18N.html[x.key]??x.fr));
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
+}
+// change la langue sur place : l'écran ouvert, les filtres et la recherche sont conservés
+function setLang(l){
+  if(l===lang||!LANGS.includes(l))return;
+  lang=l;store.set(LK,l);closeM(true);hideTip();localize();
+  if(!$("#onb").hidden)paintStep();else if(!$("#hub").hidden)paintHub();else{labels();renderChaps();render()}
+}
 
 /* ---------- Images : mission, portrait, lieu ou gang -> chapitre -> illustration dessinée ---------- */
 const BAD=new Set();
@@ -139,8 +165,8 @@ function art(c){
 let step=1;
 function paintStep(dir){
   const done=step>LAST;
-  $("#svl").textContent=done?"":"Chapitre";
-  const n=$("#svn");n.textContent=done?"Histoire terminée":String(step);n.className=done?"txt":"";
+  $("#svl").textContent=done?"":T.chapter;
+  const n=$("#svn");n.textContent=done?T.done:String(step);n.className=done?"txt":"";
   if(dir){void n.offsetWidth;n.classList.add(dir)} // relance le défilement du chiffre à chaque clic
   $("#sm").disabled=step<=1;$("#sp").disabled=done;
 }
@@ -153,11 +179,12 @@ function go(fn,back){
 function show(id){["onb","hub","app"].forEach(s=>$("#"+s).hidden=s!==id);closeM(true);hideTip();scrollTo(0,0)}
 function showOnb(){step=P||1;paintStep();show("onb");$("#sp").focus()}
 function setProgress(v){P=v;store.set(PK,P);F.ch=0;showHub()}
-function showHub(){
+function showHub(){paintHub();show("hub");($(".hubcard[data-last]")||$(".hubcard")).focus()}
+function paintHub(){
   $("#hubk").textContent=whereTxt();
   for(const k in MODES){
     const d=MODES[k],avail=d.items.filter(open),n=avail.filter(x=>RS[k][x.id]?.tier).length;
-    const b=$(`.hubcard[data-mode="${k}"]`);b.querySelector("small").textContent=`${n} / ${avail.length} ${d.many} classé${e_(d)}s`;
+    const b=$(`.hubcard[data-mode="${k}"]`);b.querySelector("small").textContent=`${n} / ${avail.length} ${T.ranked(T.modes[k])}`;
     b.toggleAttribute("data-last",k===mode);
   }
   $("#hubm").innerHTML=pic(CH[maxCh()-1],null,true);
@@ -166,19 +193,24 @@ function showHub(){
   // lieux et gangs visibles quelle que soit la progression
   $("#hubl").innerHTML=["vicecity","keys","grassrivers","kalaga"].map(k=>BY["l-"+k]).map(l=>`<div>${pic(CH[l.ch-1],l,true)}</div>`).join("");
   $("#hubk4").innerHTML=["kingfishers","finalchapter","ptt"].map(k=>BY["g-"+k]).map(g=>`<div>${pic(CH[g.ch-1],g,true)}</div>`).join("");
-  ready($("#hub"));show("hub");
-  ($(".hubcard[data-last]")||$(".hubcard")).focus();
+  ready($("#hub"));
+}
+// textes du classement ouvert
+function labels(){
+  const d=T.modes[mode];
+  $("#ht").textContent=d.title;
+  $("#q").placeholder=d.q;$("#q").setAttribute("aria-label",T.find(d));
+  $("#who").setAttribute("aria-label",d.segLabel);
+  $("#who").innerHTML=D.seg.map(v=>`<button data-w="${v}" aria-pressed="${v===F.who}">${d.seg[v]}</button>`).join("");
+  $("#poolHint").textContent=d.hint;
+  $("#resetHint").textContent=T.resetHint(d);
+  $("#auto").title=T.autoTitle(d);
+  disarm();
 }
 function openMode(k){
   mode=k;store.set(MK,k);D=MODES[k];R=RS[k];
   F.ch=0;F.who="";F.q="";$("#q").value="";lastFull=null;
-  $("#ht").textContent=D.title;
-  $("#q").placeholder=D.q;$("#q").setAttribute("aria-label",`Chercher ${D.f?"une":"un"} ${D.one}`);
-  $("#who").setAttribute("aria-label",D.segLabel);
-  $("#who").innerHTML=D.seg.map(([v,l])=>`<button data-w="${v}" aria-pressed="${v===""}">${l}</button>`).join("");
-  $("#poolHint").textContent=D.hint;
-  $("#resetHint").textContent=`Besoin de repartir de zéro ? Seul le classement des ${D.many} sera effacé.`;
-  $("#auto").title=`Place dans un rang chaque ${D.one} noté${e_(D)} mais pas encore classé${e_(D)}`;
+  labels();
   show("app");renderChaps();render();
 }
 $("#sm").addEventListener("click",()=>{if(step>1){step--;paintStep("dn")}});
@@ -214,27 +246,27 @@ function vis(m){
 function chip(m){
   const r=R[m.id]||{};
   const badge=m.k==="m"?`<i>${m.n}</i>`:`<i class="av${m.k==="p"?"":" sq"}">${av(m)}</i>`;
-  return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc};view-transition-name:${m.id}">${badge}<span>${esc(m.name)}</span>${m.songs?.length?'<svg class="ic" aria-label="musique"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
+  return `<button class="chip" draggable="true" data-id="${m.id}" style="--cc:${CH[m.ch-1].cc};view-transition-name:${m.id}">${badge}<span>${esc(m.name)}</span>${m.songs?.length?'<svg class="ic" aria-label="${T.song}"><use href="#note"/></svg>':""}${r.score?`<em>${r.score}/10</em>`:""}</button>`;
 }
 function renderChaps(){
   $("#chaps").innerHTML=CH.filter(c=>c.n<=maxCh()).map(c=>`<button class="chap" data-ch="${c.n}" aria-pressed="${F.ch===c.n}"><div class="art">${pic(c)}</div><div class="cap"><b>${esc(c.t)}</b></div></button>`).join("");
   ready($("#chaps"));
-  $("#chf").innerHTML=`<option value="0">Tous les chapitres</option>`+CH.filter(c=>c.n<=maxCh()).map(c=>`<option value="${c.n}">Chapitre ${c.n} · ${esc(c.t)}</option>`).join("");
+  $("#chf").innerHTML=`<option value="0">${T.allChapters}</option>`+CH.filter(c=>c.n<=maxCh()).map(c=>`<option value="${c.n}">${T.chapterN(c.n)} · ${esc(c.t)}</option>`).join("");
 }
 function render(){
-  $("#tiers").innerHTML=TIERS.map(([t,l])=>{
+  $("#tiers").innerHTML=TIERS.map(t=>{
     const list=D.items.filter(m=>R[m.id]?.tier===t&&vis(m)).sort((a,b)=>(R[a.id].o||0)-(R[b.id].o||0));
-    return `<div class="tier" style="--tc:var(--t${t})"><div class="tl"><b>${t}</b><small>${l}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")}</div></div>`;
+    return `<div class="tier" style="--tc:var(--t${t})"><div class="tl"><b>${t}</b><small>${T.tiers[t]}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")}</div></div>`;
   }).join("");
   const pool=D.items.filter(m=>!R[m.id]?.tier&&vis(m));
-  $("#pool").innerHTML=pool.map(chip).join("")||'<span class="empty">Rien à classer avec ces filtres.</span>';
+  $("#pool").innerHTML=pool.map(chip).join("")||`<span class="empty">${T.empty}</span>`;
   $("#poolN").textContent=pool.length;
   const avail=D.items.filter(open),done=avail.filter(m=>R[m.id]?.tier).length;
   // fête seulement quand un classement fait passer à 100 % : ni au chargement, ni en changeant de progression
   const full=avail.length>0&&done===avail.length;
   if(full&&lastFull&&!lastFull.full&&lastFull.n===avail.length)party();
   lastFull={full,n:avail.length};
-  countTo($("#pn"),done);$("#pt").textContent=` / ${avail.length} ${D.many} classé${e_(D)}s`;
+  countTo($("#pn"),done);$("#pt").textContent=` / ${avail.length} ${T.ranked(T.modes[mode])}`;
   $("#pb").style.width=(avail.length?done/avail.length*100:0)+"%";
   $("#where").textContent=whereTxt();
   document.querySelectorAll(".chap").forEach(b=>b.setAttribute("aria-pressed",F.ch===+b.dataset.ch));
@@ -284,8 +316,8 @@ document.addEventListener("load",e=>{const t=e.target;if(t instanceof HTMLImageE
 const tip=$("#tip");let dragId=null;
 function showTip(c){
   const m=BY[c.dataset.id];if(!m||dragId)return;const r=R[m.id]||{};
-  const p=m.k==="p",k=m.sub?`${esc(m.sub)}${m.first?` · dès la mission ${m.first}`:""}`:p?(m.rank===2?"Personnage jouable":`Chapitre ${m.ch} · dès la mission ${m.first}`):`Chapitre ${m.ch} · mission ${m.n} · ${WHO[m.w]}`;
-  tip.innerHTML=`<div class="tipimg${p?" pt":""}">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">${k}</div><h3>${esc(m.name)}</h3><p>${esc(m.s)}</p>${m.songs?.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?" (signalé)":""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?"Rang "+r.tier:""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
+  const p=m.k==="p",k=m.sub?`${esc(m.sub)}${m.first?` · ${T.since(m.first)}`:""}`:p?(m.rank===2?T.playable:`${T.chapterN(m.ch)} · ${T.since(m.first)}`):`${T.chapterN(m.ch)} · ${T.missionN(m.n)} · ${T.who[m.w]}`;
+  tip.innerHTML=`<div class="tipimg${p?" pt":""}">${pic(CH[m.ch-1],m,true)}</div><div class="tipb"><div class="k">${k}</div><h3>${esc(m.name)}</h3><p>${esc(m.s)}</p>${m.songs?.length?`<ul>${m.songs.map(s=>`<li><svg><use href="#note"/></svg><span>${esc(s[0])} — ${esc(s[1])}${s[3]?` (${T.reported})`:""}</span></li>`).join("")}</ul>`:""}${r.score||r.tier?`<div class="k" style="margin-top:8px">${r.tier?T.rankN(r.tier):""}${r.tier&&r.score?" · ":""}${r.score?r.score+"/10":""}</div>`:""}</div>`;
   ready(tip);tip.classList.add("on");
   const b=c.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
   let top=b.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,b.top-h-8);
@@ -329,48 +361,48 @@ const dr=$("#drawer"),scrim=$("#scrim");let openId=null;
 // fiches traversées en suivant les liens, de la première à l'avant-dernière : {id, top (défilement)}
 let trail=[];
 function songLinks(s){
-  if(s[0].startsWith("Titre non"))return "";
-  const q=encodeURIComponent(s[0]==="Score original"?"Justice GTA VI score":s[0]+" "+s[1]);
-  return `<div><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Écouter sur YouTube</a><a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a></div>`;
+  const name=s[4];if(name.startsWith("Titre non"))return "";
+  const q=encodeURIComponent(name==="Score original"?"Justice GTA VI score":name+" "+s[1]);
+  return `<div><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">${T.listen}</a><a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a></div>`;
 }
 // liens vers une autre fiche (data-open) : perso vu depuis une mission ; sa couleur est celle de son chapitre d'apparition
 const castItem=p=>`<li style="--cc:${CH[p.ch-1].cc}"><button data-open="${p.id}"><i class="av">${av(p)}</i><span>${esc(p.name)}</span></button></li>`;
 // lieu ou gang vu depuis une mission
 const placeItem=l=>`<li class="sq" style="--cc:${CH[l.ch-1].cc}"><button data-open="${l.id}"><i class="av">${av(l)}</i><span>${esc(l.name)}</span></button></li>`;
 // mission vue depuis la fiche d'un perso, d'un lieu ou d'un gang, avec le rang qu'on lui a donné dans l'autre classement
-const missionItem=m=>{const t=RS.m[m.id]?.tier;return `<li style="--cc:${CH[m.ch-1].cc}"><button data-open="${m.id}"><i>${m.n}</i><span>${esc(m.name)}</span>${t?`<b style="--tc:var(--t${t})" title="Mon rang pour cette mission">${t}</b>`:""}</button></li>`};
+const missionItem=m=>{const t=RS.m[m.id]?.tier;return `<li style="--cc:${CH[m.ch-1].cc}"><button data-open="${m.id}"><i>${m.n}</i><span>${esc(m.name)}</span>${t?`<b style="--tc:var(--t${t})" title="${T.myRank}">${t}</b>`:""}</button></li>`};
 function openM(id,dir){
-  const m=BY[id];if(!m||!open(m))return;openId=id;hideTip();const r=mine(id),c=CH[m.ch-1],p=m.k==="p",d=MODES[m.k];
-  dr.setAttribute("aria-label",`Fiche ${d.f?"de la":"du"} ${d.one}`);
+  const m=BY[id];if(!m||!open(m))return;openId=id;hideTip();const r=mine(id),c=CH[m.ch-1],p=m.k==="p",d=T.modes[m.k];
+  dr.setAttribute("aria-label",T.sheet(d));
   const from=trail.length?BY[trail[trail.length-1].id]:null;
-  const L=d.items.filter(open),i=L.indexOf(m),prev=L[i-1],next=L[i+1];
-  const rate=`<h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
-  <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>`;
+  const L=MODES[m.k].items.filter(open),i=L.indexOf(m),prev=L[i-1],next=L[i+1];
+  const rate=`<h3>${T.rank}</h3><div class="trow">${TIERS.map(t=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">${T.remove}</button></div>
+  <h3>${T.score}</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>`;
   let head,more;
   if(m.sub){
     const ms=m.ms.map(n=>BY["m"+n]).filter(open);
-    head=`<div class="dk">${esc(m.sub)}${m.first?` · chapitre ${m.ch}, dès la mission ${m.first}`:""}</div>`;
+    head=`<div class="dk">${esc(m.sub)}${m.first?` · ${T.chapterN(m.ch)} · ${T.since(m.first)}`:""}</div>`;
     const l=m.k==="l";
-    more=`<h3>${l?"Missions sur place":"Ses missions"}</h3>${ms.length?`<ul class="mlist">${ms.map(missionItem).join("")}</ul>`:`<p class="muted">Aucune mission principale relevée${l?" ici : un lieu à explorer librement":" : un gang à croiser en dehors de l'histoire"}.</p>`}`;
+    more=`<h3>${l?T.onSite:T.itsMissions}</h3>${ms.length?`<ul class="mlist">${ms.map(missionItem).join("")}</ul>`:`<p class="muted">${l?T.noMissionPlace:T.noMissionGang}</p>`}`;
   }else if(p){
     const ms=m.rank===2?null:m.ms.map(n=>BY["m"+n]).filter(open);
-    head=`<div class="dk">${m.rank===2?"Personnage jouable":`Chapitre ${m.ch} · ${esc(c.t)} · dès la mission ${m.first}`}</div>`;
-    more=`<h3>Ses missions</h3>${ms?`<ul class="mlist">${ms.map(missionItem).join("")}</ul>`:'<p class="muted">Personnage jouable, au cœur de presque toutes les missions.</p>'}`;
+    head=`<div class="dk">${m.rank===2?T.playable:`${T.chapterN(m.ch)} · ${esc(c.t)} · ${T.since(m.first)}`}</div>`;
+    more=`<h3>${T.itsMissions}</h3>${ms?`<ul class="mlist">${ms.map(missionItem).join("")}</ul>`:`<p class="muted">${T.everywhere}</p>`}`;
   }else{
     const cs=cast(m),ps=places(m),gs=foes(m);
-    head=`<div class="dk">Chapitre ${m.ch} · ${esc(c.t)} · mission ${m.n} · ${WHO[m.w]}</div>`;
-    more=`<h3>Personnages croisés</h3>${cs.length?`<ul class="cast">${cs.map(castItem).join("")}</ul>`:'<p class="muted">Aucun personnage relevé pour cette mission.</p>'}
-  <h3>Lieux visités</h3>${ps.length?`<ul class="cast">${ps.map(placeItem).join("")}</ul>`:'<p class="muted">Aucun lieu relevé pour cette mission.</p>'}
-  ${gs.length?`<h3>Gangs croisés</h3><ul class="cast">${gs.map(placeItem).join("")}</ul>`:""}
-  <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}`;
+    head=`<div class="dk">${T.chapterN(m.ch)} · ${esc(c.t)} · ${T.missionN(m.n)} · ${T.who[m.w]}</div>`;
+    more=`<h3>${T.cast}</h3>${cs.length?`<ul class="cast">${cs.map(castItem).join("")}</ul>`:`<p class="muted">${T.noCast}</p>`}
+  <h3>${T.visited}</h3>${ps.length?`<ul class="cast">${ps.map(placeItem).join("")}</ul>`:`<p class="muted">${T.noVisited}</p>`}
+  ${gs.length?`<h3>${T.foes}</h3><ul class="cast">${gs.map(placeItem).join("")}</ul>`:""}
+  <h3>${T.songs}</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?`<span class="tag">${T.reported}</span>`:""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:`<p class="muted">${T.noSongs}</p>`}`;
   }
-  dr.innerHTML=`<div class="dbar">${from?`<button class="dback" id="dback" aria-label="Retour à la fiche ${esc(from.name)}">←</button>`:""}<button class="dx" id="dx" aria-label="Fermer">×</button></div>
+  dr.innerHTML=`<div class="dbar">${from?`<button class="dback" id="dback" aria-label="${esc(T.backTo(from.name))}">←</button>`:""}<button class="dx" id="dx" aria-label="${T.close}">×</button></div>
   <div class="dart${p?" pt":""}">${pic(c,m,true)}</div><div class="dbody">
   ${head}<h2>${esc(m.name)}</h2>
   <p class="dsum">${esc(m.s)}</p>
   ${rate}
   ${more}
-  <div class="dnav"><button class="btn" data-go="${prev?prev.id:""}" ${prev?"":"disabled"}>${d.one[0].toUpperCase()+d.one.slice(1)} précédent${e_(d)}</button><button class="btn" data-go="${next?next.id:""}" ${next?"":"disabled"}>Suivant${e_(d)}</button></div></div>`;
+  <div class="dnav"><button class="btn" data-go="${prev?prev.id:""}" ${prev?"":"disabled"}>${T.prev(d)}</button><button class="btn" data-go="${next?next.id:""}" ${next?"":"disabled"}>${T.next(d)}</button></div></div>`;
   // ouverture : les blocs arrivent en cascade ; précédente/suivante, lien ou retour : la fiche glisse dans le sens de la navigation
   dr.dataset.fx=dir||"open";dr.scrollTop=0;ready(dr);
   [...dr.querySelector(".dbody").children].forEach((el,i)=>el.style.setProperty("--i",i));
@@ -408,6 +440,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dr.classList.contai
 
 /* ---------- Outils ---------- */
 document.addEventListener("click",e=>{
+  const l=e.target.closest("[data-lang]");if(l)return setLang(l.dataset.lang);
   const c=e.target.closest(".chip");if(c){trail=[];return openM(c.dataset.id)}
   const ch=e.target.closest(".chap");if(ch){F.ch=F.ch===+ch.dataset.ch?0:+ch.dataset.ch;return swap(render)}
   const w=e.target.closest("#who button");if(w){F.who=w.dataset.w;document.querySelectorAll("#who button").forEach(x=>x.setAttribute("aria-pressed",x===w));return swap(render)}
@@ -418,14 +451,15 @@ $("#chx").addEventListener("click",()=>{F.ch=0;swap(render);$("#chf").focus()});
 $("#q").addEventListener("input",e=>{F.q=fold(e.target.value.trim());render()});
 $("#auto").addEventListener("click",()=>{
   const ids=[];D.items.filter(open).forEach(m=>{const r=R[m.id];if(r&&r.score&&!r.tier){const s=r.score;r.tier=s>=9?"S":s>=8?"A":s>=7?"B":s>=5?"C":"D";r.o=Date.now()+ids.length;ids.push(m.id)}});
-  const n=ids.length,x=n>1?"s":"",e=e_(D);saveR();swap(render,()=>land(ids));
-  flash(n?`${n} ${D.one}${x} placé${e}${x} selon ta note`:`Aucun${e} ${D.one} noté${e} en attente de rang`);
+  saveR();swap(render,()=>land(ids));
+  flash(T.autoDone(T.modes[mode],ids.length));
 });
+// « Tout effacer » demande une confirmation, valable 4 secondes
 const rs=$("#reset");let rsT=null;
-rs?.addEventListener("click",()=>{
-  if(!rs.dataset.arm){rs.dataset.arm="1";rs.textContent="Confirmer l'effacement";rsT=setTimeout(()=>{delete rs.dataset.arm;rs.textContent="Tout effacer"},4000);return}
-  clearTimeout(rsT);delete rs.dataset.arm;rs.textContent="Tout effacer";
-  R=RS[mode]={};saveR();swap(render);flash(`Classement des ${D.many} effacé`);
+function disarm(){clearTimeout(rsT);delete rs.dataset.arm;rs.textContent=T.reset}
+rs.addEventListener("click",()=>{
+  if(!rs.dataset.arm){rs.dataset.arm="1";rs.textContent=T.resetSure;rsT=setTimeout(disarm,4000);return}
+  disarm();R=RS[mode]={};saveR();swap(render);flash(T.resetDone(T.modes[mode]));
 });
 
 let toastT=null;
@@ -434,8 +468,7 @@ function flash(t,big){const el=$("#toast");el.textContent=t;el.classList.toggle(
 /* ---------- 100 % classé ---------- */
 let lastFull=null;
 function party(){
-  const e=e_(D);
-  flash(`Tou${D.f?"tes":"s"} les ${D.many} ${P>LAST?"de l'histoire":`jusqu'au chapitre ${maxCh()}`} sont classé${e}s !`,true);
+  flash(T.party(T.modes[mode],P>LAST?0:maxCh()),true);
   if(calm.matches)return;
   const box=document.createElement("div"),C=["S","A","B","C","D"];box.className="confetti";box.setAttribute("aria-hidden","true");
   for(let i=0;i<120;i++){
@@ -448,5 +481,6 @@ function party(){
 
 /* ---------- Démarrage ---------- */
 // déjà venu : on reprend le dernier classement ouvert ; sinon progression, puis choix du classement
+localize();
 if(!P)showOnb();else if(!mode)showHub();else openMode(mode);
 })();

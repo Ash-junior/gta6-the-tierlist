@@ -1,4 +1,5 @@
-/* Données du site — à modifier ici.
+/* Données du site, en français — à modifier ici.
+ * Version anglaise des textes : js/data.en.js, à compléter en même temps (un texte absent s'affiche en français).
  *
  * IMAGES : déposer les fichiers dans /img en respectant ces noms (format réglable via IMG.ext) :
  *   img/hero/hero.webp           image du hero (large, ~2400 px de large)

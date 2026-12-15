@@ -2,6 +2,8 @@
 
 Un site basique pour noter et classer en tier list les missions, les personnages, les lieux et les gangs de l'histoire de GTA VI.
 
+Le site est en français et en anglais : il suit la langue du navigateur (anglais par défaut), et un bouton FR/EN permet d'en changer. Les textes de l'interface sont dans `js/i18n.js`, ceux des données dans `js/data.js` (français) et `js/data.en.js` (anglais).
+
 ## Sources
 
 - Personnages : [gta.wiki](https://gta.wiki/w/Characters_in_GTA_VI) (liste, fiches et portraits) et ses [pages de missions](https://gta.wiki/w/Missions_in_GTA_VI)

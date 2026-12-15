@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GTA VI - The Tier list</title>
-<meta name="description" content="Note et classe en tier list les missions, les personnages, les lieux et les gangs de l'histoire de GTA VI, sans spoiler : le site n'affiche que les chapitres que tu as atteints.">
+<meta name="description" data-i18n-content="meta" content="Note et classe en tier list les missions, les personnages, les lieux et les gangs de l'histoire de GTA VI, sans spoiler : le site n'affiche que les chapitres que tu as atteints.">
 <meta name="theme-color" content="#ff3d7f">
 <link rel="icon" href="img/favicon/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon/favicon-32.png" sizes="32x32" type="image/png">
@@ -13,46 +13,49 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap">
 <!-- ?v= : à changer à chaque mise en ligne, sinon les navigateurs gardent l'ancien CSS/JS en cache (10 min sur GitHub Pages) -->
-<link rel="stylesheet" href="css/style.css?v=2026-12-15d">
+<link rel="stylesheet" href="css/style.css?v=2026-12-15f">
 </head>
 <body>
+<!-- Textes en français ici ; data-i18n, data-i18n-label (aria-label) et data-i18n-content (content) donnent la clé de leur version anglaise dans js/i18n.js -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="palm" viewBox="-40 -100 80 100"><path d="M0 0C5-30-7-58 2-90" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><g fill="currentColor"><path d="M2-90Q-22-104-40-80Q-20-93 2-87Z"/><path d="M2-90Q26-104 40-78Q22-93 2-87Z"/><path d="M2-90Q-8-112-30-108Q-8-102 2-88Z"/><path d="M2-90Q14-114 34-104Q12-100 2-88Z"/><path d="M2-90Q-30-86-34-58Q-22-80 2-86Z"/><path d="M2-90Q32-86 34-60Q22-80 2-86Z"/></g></symbol>
   <symbol id="note" viewBox="0 0 24 24"><path fill="currentColor" d="M9 18.5a3 3 0 1 1-2-2.83V5l12-2v12.5a3 3 0 1 1-2-2.83V6.3L9 7.6z"/></symbol>
 </svg>
 
-<noscript><p class="band">Ce site a besoin de JavaScript pour fonctionner.</p></noscript>
+<noscript><p class="band">Ce site a besoin de JavaScript pour fonctionner. <span lang="en">This site needs JavaScript to work.</span></p></noscript>
 
 <!-- Écran 1 : progression du joueur -->
 <section class="onb" id="onb" hidden aria-labelledby="onbt">
   <img class="bgimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
+  <div class="langs" role="group" aria-label="Langue / Language"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
   <div class="onbc">
-    <div class="k">Avant de commencer</div>
-    <h1 id="onbt">Où en es-tu dans l'histoire ?</h1>
-    <p>Le site cache tout ce qui vient après ton chapitre actuel. Aucune mission, aucun personnage, aucun lieu, gang ou titre de chapitre à venir ne sera affiché.</p>
+    <div class="k" data-i18n="before">Avant de commencer</div>
+    <h1 id="onbt" data-i18n="howfar">Où en es-tu dans l'histoire ?</h1>
+    <p data-i18n="hides">Le site cache tout ce qui vient après ton chapitre actuel. Aucune mission, aucun personnage, aucun lieu, gang ou titre de chapitre à venir ne sera affiché.</p>
     <div class="stepper">
-      <button id="sm" aria-label="Chapitre précédent">−</button>
+      <button id="sm" data-i18n-label="prevch" aria-label="Chapitre précédent">−</button>
       <div class="stepval" aria-live="polite"><small id="svl">Chapitre</small><b id="svn">1</b></div>
-      <button id="sp" aria-label="Chapitre suivant">+</button>
+      <button id="sp" data-i18n-label="nextch" aria-label="Chapitre suivant">+</button>
     </div>
-    <button class="onbgo" id="sgo">C'est parti</button>
-    <button class="onbalt" id="sdone">J'ai terminé l'histoire</button>
+    <button class="onbgo" id="sgo" data-i18n="go">C'est parti</button>
+    <button class="onbalt" id="sdone" data-i18n="finished">J'ai terminé l'histoire</button>
   </div>
 </section>
 
 <!-- Écran 2 : choix du classement (missions, personnages, lieux ou gangs) -->
 <section class="onb hub" id="hub" hidden aria-labelledby="hubt">
   <img class="bgimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
+  <div class="langs" role="group" aria-label="Langue / Language"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
   <div class="onbc hubc">
     <div class="k" id="hubk">Chapitre 1 en cours</div>
-    <h1 id="hubt">Que veux-tu classer ?</h1>
+    <h1 id="hubt" data-i18n="what">Que veux-tu classer ?</h1>
     <div class="hubg">
-      <button class="hubcard" data-mode="m"><div class="hubart" id="hubm"></div><b>Les missions</b><small></small></button>
-      <button class="hubcard" data-mode="p"><div class="hubart mosaic" id="hubp"></div><b>Les personnages</b><small></small></button>
-      <button class="hubcard" data-mode="l"><div class="hubart mosaic four" id="hubl"></div><b>Les lieux</b><small></small></button>
-      <button class="hubcard" data-mode="g"><div class="hubart mosaic three" id="hubk4"></div><b>Les gangs</b><small></small></button>
+      <button class="hubcard" data-mode="m"><div class="hubart" id="hubm"></div><b data-i18n="missions">Les missions</b><small></small></button>
+      <button class="hubcard" data-mode="p"><div class="hubart mosaic" id="hubp"></div><b data-i18n="characters">Les personnages</b><small></small></button>
+      <button class="hubcard" data-mode="l"><div class="hubart mosaic four" id="hubl"></div><b data-i18n="places">Les lieux</b><small></small></button>
+      <button class="hubcard" data-mode="g"><div class="hubart mosaic three" id="hubk4"></div><b data-i18n="gangs">Les gangs</b><small></small></button>
     </div>
-    <button class="onbalt" id="hubback">Modifier ma progression</button>
+    <button class="onbalt" id="hubback" data-i18n="editp">Modifier ma progression</button>
   </div>
 </section>
 
@@ -60,11 +63,12 @@
 <div id="app" hidden>
   <header class="hero">
     <img class="heroimg" src="img/hero/hero.webp" alt="" data-hide-on-error>
+    <div class="langs" role="group" aria-label="Langue / Language"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div>
     <div class="band heroin wrap">
       <div>
-        <div class="k">Tier list de fan</div>
+        <div class="k" data-i18n="fan">Tier list de fan</div>
         <h1 id="ht">Les missions de GTA VI</h1>
-        <div class="where"><span id="where">Chapitre 1 en cours</span><button id="swm">Changer de classement</button><button id="editp">Modifier ma progression</button></div>
+        <div class="where"><span id="where">Chapitre 1 en cours</span><button id="swm" data-i18n="swm">Changer de classement</button><button id="editp" data-i18n="editp">Modifier ma progression</button></div>
       </div>
       <div class="prog" aria-live="polite">
         <div class="n"><span id="pn">0</span><small id="pt"> / 0 missions classées</small></div>
@@ -75,30 +79,30 @@
 
   <section class="band" style="padding-bottom:8px">
     <div class="wrap">
-      <div class="secth"><h2>Chapitres</h2><button class="linkbtn" id="allch" hidden>Voir tous mes chapitres</button></div>
+      <div class="secth"><h2 data-i18n="chapters">Chapitres</h2><button class="linkbtn" id="allch" data-i18n="allch" hidden>Voir tous mes chapitres</button></div>
       <div class="chaps" id="chaps"></div>
     </div>
   </section>
 
   <div class="band" style="padding-block:0">
-    <div class="wrap tools" role="toolbar" aria-label="Filtres et actions">
+    <div class="wrap tools" role="toolbar" data-i18n-label="tools" aria-label="Filtres et actions">
       <input class="search" id="q" type="search" placeholder="Chercher une mission, un perso, un son…" aria-label="Chercher une mission">
       <!-- boutons selon le classement : perso jouable (missions), importance (personnages) ou type (lieux, gangs) -->
       <div class="seg" id="who" role="group"></div>
       <!-- filtre de chapitre : s'ajoute au perso et à la recherche, synchronisé avec les vignettes -->
       <div class="chsel" id="chsel">
         <i aria-hidden="true"></i>
-        <select id="chf" aria-label="Filtrer par chapitre"></select>
-        <button id="chx" hidden aria-label="Afficher tous les chapitres">×</button>
+        <select id="chf" data-i18n-label="filterch" aria-label="Filtrer par chapitre"></select>
+        <button id="chx" hidden data-i18n-label="clearch" aria-label="Afficher tous les chapitres">×</button>
       </div>
-      <button class="btn" id="auto" title="Place dans un rang chaque mission notée mais pas encore classée">Classer selon mes notes</button>
+      <button class="btn" id="auto" title="Place dans un rang chaque mission notée mais pas encore classée" data-i18n="auto">Classer selon mes notes</button>
     </div>
   </div>
 
   <main class="band" style="padding-top:8px">
     <div class="wrap">
       <div class="board" id="tiers"></div>
-      <div class="poolh"><h2>À classer (<span id="poolN">0</span>)</h2><p id="poolHint">Survole une mission pour son résumé, clique pour la noter.</p></div>
+      <div class="poolh"><h2><span data-i18n="pool">À classer</span> (<span id="poolN">0</span>)</h2><p id="poolHint">Survole une mission pour son résumé, clique pour la noter.</p></div>
       <div class="drop pool" id="pool" data-t=""></div>
       <div class="savebar">
         <p id="resetHint">Besoin de repartir de zéro ?</p>
@@ -111,53 +115,53 @@
     <div class="wrap">
       <div class="fgrid">
         <div>
-          <h3>Liste et résumés des missions</h3>
+          <h3 data-i18n="fMissions">Liste et résumés des missions</h3>
           <ul>
-            <li><a href="https://gamesfuze.com/gta-6-wiki/missions/" target="_blank" rel="noopener">GamesFuze : liste des missions de GTA 6</a></li>
-            <li><a href="https://www.dexerto.com/wikis/gta-6/mission-list/" target="_blank" rel="noopener">Dexerto : GTA 6 mission list</a></li>
+            <li><a href="https://gamesfuze.com/gta-6-wiki/missions/" target="_blank" rel="noopener" data-i18n="fGamesfuze">GamesFuze : liste des missions de GTA 6</a></li>
+            <li><a href="https://www.dexerto.com/wikis/gta-6/mission-list/" target="_blank" rel="noopener" data-i18n="fDexerto">Dexerto : GTA 6 mission list</a></li>
           </ul>
         </div>
         <div>
-          <h3>Personnages</h3>
+          <h3 data-i18n="characters">Personnages</h3>
           <ul>
-            <li><a href="https://gta.wiki/w/Characters_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : personnages de GTA VI</a></li>
-            <li><a href="https://gta.wiki/w/Missions_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : missions et personnages croisés</a></li>
+            <li><a href="https://gta.wiki/w/Characters_in_GTA_VI" target="_blank" rel="noopener" data-i18n="fCharacters">gta.wiki : personnages de GTA VI</a></li>
+            <li><a href="https://gta.wiki/w/Missions_in_GTA_VI" target="_blank" rel="noopener" data-i18n="fCast">gta.wiki : missions et personnages croisés</a></li>
           </ul>
         </div>
         <div>
-          <h3>Lieux</h3>
+          <h3 data-i18n="places">Lieux</h3>
           <ul>
-            <li><a href="https://gta.wiki/w/Category:Locations_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : lieux de GTA VI</a></li>
-            <li><a href="https://gta.wiki/w/Missions_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : lieux visités en mission</a></li>
+            <li><a href="https://gta.wiki/w/Category:Locations_in_GTA_VI" target="_blank" rel="noopener" data-i18n="fPlaces">gta.wiki : lieux de GTA VI</a></li>
+            <li><a href="https://gta.wiki/w/Missions_in_GTA_VI" target="_blank" rel="noopener" data-i18n="fVisited">gta.wiki : lieux visités en mission</a></li>
           </ul>
         </div>
         <div>
-          <h3>Gangs</h3>
+          <h3 data-i18n="gangs">Gangs</h3>
           <ul>
-            <li><a href="https://gta.wiki/w/Category:Organizations_in_GTA_VI" target="_blank" rel="noopener">gta.wiki : organisations de GTA VI</a></li>
-            <li><a href="https://playday.one/2026/11/18/all-the-gangs-and-criminals-in-gta-6/" target="_blank" rel="noopener">DayOne : gangs et criminels de GTA 6</a></li>
+            <li><a href="https://gta.wiki/w/Category:Organizations_in_GTA_VI" target="_blank" rel="noopener" data-i18n="fGangs">gta.wiki : organisations de GTA VI</a></li>
+            <li><a href="https://playday.one/2026/11/18/all-the-gangs-and-criminals-in-gta-6/" target="_blank" rel="noopener" data-i18n="fDayone">DayOne : gangs et criminels de GTA 6</a></li>
           </ul>
         </div>
         <div>
-          <h3>Musiques des missions</h3>
+          <h3 data-i18n="fSongs">Musiques des missions</h3>
           <ul>
-            <li><a href="https://www.beneathsong.com/blog/gta-6-mission-songs/" target="_blank" rel="noopener">BeneathSong : GTA 6 mission songs</a></li>
-            <li><a href="https://gta6missionpassed.com/blogs/news/gta-6-soundtrack" target="_blank" rel="noopener">GTA 6 Mission Passed : GTA 6 soundtrack</a></li>
-            <li><a href="https://gta6songs.com/moments/" target="_blank" rel="noopener">GTA6Songs : songs by mission</a></li>
+            <li><a href="https://www.beneathsong.com/blog/gta-6-mission-songs/" target="_blank" rel="noopener" data-i18n="fSong1">BeneathSong : GTA 6 mission songs</a></li>
+            <li><a href="https://gta6missionpassed.com/blogs/news/gta-6-soundtrack" target="_blank" rel="noopener" data-i18n="fSong2">GTA 6 Mission Passed : GTA 6 soundtrack</a></li>
+            <li><a href="https://gta6songs.com/moments/" target="_blank" rel="noopener" data-i18n="fSong3">GTA6Songs : songs by mission</a></li>
           </ul>
         </div>
         <div>
-          <h3>À savoir</h3>
+          <h3 data-i18n="know">À savoir</h3>
           <ul>
-            <li>Résumés réécrits pour ce site, sans détails de fin.</li>
-            <li>Musiques « signalé » : relevées mais pas encore confirmées.</li>
-            <li>Le découpage des missions varie un peu d'un guide à l'autre.</li>
-            <li>Un personnage, un lieu ou un gang apparaît à partir de sa première mission principale.</li>
-            <li>Les lieux et les gangs sans mission principale sont visibles dès le chapitre 1.</li>
+            <li data-i18n="know1">Résumés réécrits pour ce site, sans détails de fin.</li>
+            <li data-i18n="know2">Musiques « signalé » : relevées mais pas encore confirmées.</li>
+            <li data-i18n="know3">Le découpage des missions varie un peu d'un guide à l'autre.</li>
+            <li data-i18n="know4">Un personnage, un lieu ou un gang apparaît à partir de sa première mission principale.</li>
+            <li data-i18n="know5">Les lieux et les gangs sans mission principale sont visibles dès le chapitre 1.</li>
           </ul>
         </div>
       </div>
-      <p class="legal">Site de fan non officiel, sans but commercial, non affilié à Rockstar Games ni à Take-Two Interactive. Grand Theft Auto VI, ses images et ses noms appartiennent à leurs propriétaires respectifs.</p>
+      <p class="legal" data-i18n="legal">Site de fan non officiel, sans but commercial, non affilié à Rockstar Games ni à Take-Two Interactive. Grand Theft Auto VI, ses images et ses noms appartiennent à leurs propriétaires respectifs.</p>
     </div>
   </footer>
 </div>
@@ -167,7 +171,9 @@
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Fiche"></aside>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/data.js?v=2026-12-15d"></script>
-<script src="js/app.js?v=2026-12-15d"></script>
+<script src="js/data.js?v=2026-12-15f"></script>
+<script src="js/data.en.js?v=2026-12-15f"></script>
+<script src="js/i18n.js?v=2026-12-15f"></script>
+<script src="js/app.js?v=2026-12-15f"></script>
 </body>
 </html>
