@@ -192,7 +192,11 @@ img[data-ch].ok{opacity:1}
 .drawer.on{transform:none}
 .dart{aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--line)}
 .dart.pt{aspect-ratio:4/3}
-.dx{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:99px;border:0;background:rgba(29,10,31,.75);color:#fff;font-size:22px;line-height:1}
+/* retour (à gauche) et fermer (à droite) : barre sans hauteur, collée en haut pour rester visible en défilant */
+.dbar{position:sticky;top:0;height:0;z-index:3}
+.dx,.dback{position:absolute;top:10px;width:44px;height:44px;font-size:22px;line-height:1;border-radius:99px;border:0;background:rgba(29,10,31,.82);color:#fff}
+.dx{right:10px}.dback{left:10px}
+.dx:hover,.dback:hover{background:var(--deep)}
 .dbody{padding:18px 22px 28px}
 .dk{font-size:14px;font-weight:700;color:var(--mute)}
 .dbody h2{font-size:clamp(30px,6vw,40px);margin:4px 0 10px}
@@ -226,12 +230,15 @@ img[data-ch].ok{opacity:1}
 .songs a{font-size:14px;font-weight:700;color:var(--pink);margin-right:14px;display:inline-block;padding:6px 0}
 /* persos et gangs croisés, lieux visités dans une mission ; missions d'un perso, d'un lieu ou d'un gang (avec mon rang pour chacune) */
 .cast{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.cast li{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:14px}
+.cast button{display:inline-flex;text-align:left;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:14px}
 .cast i,.mlist i{font-style:normal;flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--cc);color:#fff;font-size:12px;font-weight:700;overflow:hidden}
-.cast .sq{border-radius:10px}.cast .sq i{border-radius:7px}
+.cast .sq button{border-radius:10px}.cast .sq i{border-radius:7px}
 .cast i img{width:100%;height:100%;object-fit:cover;display:block}
 .mlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.mlist li{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:15px;line-height:1.25}
+.mlist button{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:15px;line-height:1.25}
+.cast button,.mlist button{transition:border-color .12s,transform .12s}
+.cast button:hover,.mlist button:hover{border-color:var(--ink);transform:translateY(-1px)}
+.mlist button::after{content:"›";flex:none;color:var(--mute);font-size:20px;line-height:1;padding-right:4px}
 .mlist i{border-radius:7px}
 .mlist span{flex:1}
 .mlist b{flex:none;font:400 18px/1 Anton,sans-serif;min-width:30px;height:28px;display:grid;place-items:center;border-radius:7px;background:var(--tc);color:var(--deep)}

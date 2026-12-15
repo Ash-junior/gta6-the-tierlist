@@ -58,7 +58,7 @@ let D=MODES[mode||"m"],R=RS[mode||"m"];
 const F={ch:0,who:"",q:""};
 const maxCh=()=>Math.min(Math.max(P,1),LAST);
 const open=m=>m.ch<=maxCh();
-const saveR=()=>store.set(D.key,R);
+const saveR=(k=mode)=>store.set(MODES[k].key,RS[k]);
 const whereTxt=()=>P>LAST?"Histoire terminée":`Chapitre ${maxCh()} en cours`;
 
 const $=s=>document.querySelector(s);
@@ -179,7 +179,6 @@ function openMode(k){
   $("#poolHint").textContent=D.hint;
   $("#resetHint").textContent=`Besoin de repartir de zéro ? Seul le classement des ${D.many} sera effacé.`;
   $("#auto").title=`Place dans un rang chaque ${D.one} noté${e_(D)} mais pas encore classé${e_(D)}`;
-  dr.setAttribute("aria-label",`Fiche ${D.f?"de la":"du"} ${D.one}`);
   show("app");renderChaps();render();
 }
 $("#sm").addEventListener("click",()=>{if(step>1){step--;paintStep("dn")}});
@@ -244,11 +243,14 @@ function render(){
   if(F.ch)cs.style.setProperty("--cc",CH[F.ch-1].cc);else cs.style.removeProperty("--cc");
 }
 
+// notes et rangs d'un élément, dans le classement auquel il appartient : la fiche ouverte n'est pas toujours celle du classement affiché
+const mine=id=>RS[BY[id].k][id]||{};
 function put(id,r,done){
-  if(!r.tier&&!r.score)delete R[id];else R[id]=r;
-  saveR();if(done)swap(render,done);else render();if(openId===id)refreshDrawer();
+  const k=BY[id].k;if(!r.tier&&!r.score)delete RS[k][id];else RS[k][id]=r;
+  saveR(k);if(k===mode){if(done)swap(render,done);else render()}
+  if(openId===id)refreshDrawer();
 }
-function setTier(id,t,o){const r={...(R[id]||{})};if(t){r.tier=t;r.o=o??Date.now()}else{delete r.tier;delete r.o}put(id,r,()=>t&&land([id]))}
+function setTier(id,t,o){const r={...mine(id)};if(t){r.tier=t;r.o=o??Date.now()}else{delete r.tier;delete r.o}put(id,r,()=>t&&land([id]))}
 
 /* ---------- Animations ---------- */
 const calm=matchMedia("(prefers-reduced-motion: reduce)");
@@ -324,20 +326,24 @@ document.addEventListener("drop",e=>{
 
 /* ---------- Fiche d'une mission, d'un perso, d'un lieu ou d'un gang ---------- */
 const dr=$("#drawer"),scrim=$("#scrim");let openId=null;
+// fiches traversées en suivant les liens, de la première à l'avant-dernière : {id, top (défilement)}
+let trail=[];
 function songLinks(s){
   if(s[0].startsWith("Titre non"))return "";
   const q=encodeURIComponent(s[0]==="Score original"?"Justice GTA VI score":s[0]+" "+s[1]);
   return `<div><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Écouter sur YouTube</a><a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a></div>`;
 }
-// perso vu depuis une mission ; sa couleur est celle de son chapitre d'apparition
-const castItem=p=>`<li style="--cc:${CH[p.ch-1].cc}"><i class="av">${av(p)}</i><span>${esc(p.name)}</span></li>`;
+// liens vers une autre fiche (data-open) : perso vu depuis une mission ; sa couleur est celle de son chapitre d'apparition
+const castItem=p=>`<li style="--cc:${CH[p.ch-1].cc}"><button data-open="${p.id}"><i class="av">${av(p)}</i><span>${esc(p.name)}</span></button></li>`;
 // lieu ou gang vu depuis une mission
-const placeItem=l=>`<li class="sq" style="--cc:${CH[l.ch-1].cc}"><i class="av">${av(l)}</i><span>${esc(l.name)}</span></li>`;
+const placeItem=l=>`<li class="sq" style="--cc:${CH[l.ch-1].cc}"><button data-open="${l.id}"><i class="av">${av(l)}</i><span>${esc(l.name)}</span></button></li>`;
 // mission vue depuis la fiche d'un perso, d'un lieu ou d'un gang, avec le rang qu'on lui a donné dans l'autre classement
-const missionItem=m=>{const t=RS.m[m.id]?.tier;return `<li style="--cc:${CH[m.ch-1].cc}"><i>${m.n}</i><span>${esc(m.name)}</span>${t?`<b style="--tc:var(--t${t})" title="Mon rang pour cette mission">${t}</b>`:""}</li>`};
+const missionItem=m=>{const t=RS.m[m.id]?.tier;return `<li style="--cc:${CH[m.ch-1].cc}"><button data-open="${m.id}"><i>${m.n}</i><span>${esc(m.name)}</span>${t?`<b style="--tc:var(--t${t})" title="Mon rang pour cette mission">${t}</b>`:""}</button></li>`};
 function openM(id,dir){
-  const m=BY[id];if(!m||!open(m)||m.k!==mode)return;openId=id;hideTip();const r=R[id]||{},c=CH[m.ch-1],p=m.k==="p";
-  const L=D.items.filter(open),i=L.indexOf(m),prev=L[i-1],next=L[i+1];
+  const m=BY[id];if(!m||!open(m))return;openId=id;hideTip();const r=mine(id),c=CH[m.ch-1],p=m.k==="p",d=MODES[m.k];
+  dr.setAttribute("aria-label",`Fiche ${d.f?"de la":"du"} ${d.one}`);
+  const from=trail.length?BY[trail[trail.length-1].id]:null;
+  const L=d.items.filter(open),i=L.indexOf(m),prev=L[i-1],next=L[i+1];
   const rate=`<h3>Rang</h3><div class="trow">${TIERS.map(([t])=>`<button class="tb" data-st="${t}" style="--tc:var(--t${t})" aria-pressed="${r.tier===t}">${t}</button>`).join("")}<button class="btn" data-st="">Retirer</button></div>
   <h3>Ma note</h3><div class="srow">${Array.from({length:10},(_,i)=>`<button class="sb" data-sc="${i+1}" style="--i:${i}" aria-pressed="${r.score===i+1}">${i+1}</button>`).join("")}</div>`;
   let head,more;
@@ -358,40 +364,51 @@ function openM(id,dir){
   ${gs.length?`<h3>Gangs croisés</h3><ul class="cast">${gs.map(placeItem).join("")}</ul>`:""}
   <h3>Musiques jouées</h3>${m.songs.length?`<ul class="songs">${m.songs.map(s=>`<li><b>${esc(s[0])}${s[3]?'<span class="tag">signalé</span>':""}</b><small>${esc(s[1])}${s[2]?" · "+esc(s[2]):""}</small>${songLinks(s)}</li>`).join("")}</ul>`:'<p class="muted">Aucune musique identifiée pour cette mission pour l\'instant.</p>'}`;
   }
-  dr.innerHTML=`<div class="dart${p?" pt":""}">${pic(c,m,true)}<button class="dx" id="dx" aria-label="Fermer">×</button></div><div class="dbody">
+  dr.innerHTML=`<div class="dbar">${from?`<button class="dback" id="dback" aria-label="Retour à la fiche ${esc(from.name)}">←</button>`:""}<button class="dx" id="dx" aria-label="Fermer">×</button></div>
+  <div class="dart${p?" pt":""}">${pic(c,m,true)}</div><div class="dbody">
   ${head}<h2>${esc(m.name)}</h2>
   <p class="dsum">${esc(m.s)}</p>
   ${rate}
   ${more}
-  <div class="dnav"><button class="btn" data-go="${prev?prev.id:""}" ${prev?"":"disabled"}>${D.one[0].toUpperCase()+D.one.slice(1)} précédent${e_(D)}</button><button class="btn" data-go="${next?next.id:""}" ${next?"":"disabled"}>Suivant${e_(D)}</button></div></div>`;
-  // ouverture : les blocs arrivent en cascade ; précédente/suivante : la fiche glisse dans le sens de la navigation
-  dr.dataset.fx=dir||"open";if(dir)dr.scrollTop=0;ready(dr);
+  <div class="dnav"><button class="btn" data-go="${prev?prev.id:""}" ${prev?"":"disabled"}>${d.one[0].toUpperCase()+d.one.slice(1)} précédent${e_(d)}</button><button class="btn" data-go="${next?next.id:""}" ${next?"":"disabled"}>Suivant${e_(d)}</button></div></div>`;
+  // ouverture : les blocs arrivent en cascade ; précédente/suivante, lien ou retour : la fiche glisse dans le sens de la navigation
+  dr.dataset.fx=dir||"open";dr.scrollTop=0;ready(dr);
   [...dr.querySelector(".dbody").children].forEach((el,i)=>el.style.setProperty("--i",i));
   dr.classList.add("on");scrim.classList.add("on");$("#dx").focus();
 }
+// suit un lien de la fiche en retenant d'où l'on vient ; back() y revient, au même endroit de la page.
+// Précédent/suivant ne s'ajoutent pas au parcours : le retour ramène toujours à la fiche d'où est parti le lien
+function follow(id){const t={id:openId,top:dr.scrollTop};if(!BY[id]||!open(BY[id]))return;trail.push(t);openM(id,"next");$("#dback").focus()}
+function back(){
+  const t=trail.pop(),left=openId;if(!t)return;
+  openM(t.id,"prev");dr.scrollTop=t.top;
+  (dr.querySelector(`[data-open="${left}"]`)||$("#dx")).focus({preventScroll:true});
+}
 function refreshDrawer(){
-  const r=R[openId]||{};
+  const r=mine(openId);
   dr.querySelectorAll("[data-st]").forEach(b=>b.dataset.st&&b.setAttribute("aria-pressed",r.tier===b.dataset.st));
   dr.querySelectorAll("[data-sc]").forEach(b=>b.setAttribute("aria-pressed",r.score===+b.dataset.sc));
 }
 function closeM(silent){
   if(!dr.classList.contains("on"))return;
-  dr.classList.remove("on");scrim.classList.remove("on");const last=openId;openId=null;
+  dr.classList.remove("on");scrim.classList.remove("on");const last=trail[0]?.id||openId;openId=null;trail=[];
   if(!silent){const c=document.querySelector(`.chip[data-id="${last}"]`);if(c)c.focus()}
 }
 dr.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.id==="dx")return closeM();
+  if(b.id==="dback")return back();
+  if(b.dataset.open)return follow(b.dataset.open);
   if(b.dataset.st!==undefined&&openId)return setTier(openId,b.dataset.st);
-  if(b.dataset.sc){const r={...(R[openId]||{})},v=+b.dataset.sc;if(r.score===v)delete r.score;else r.score=v;return put(openId,r)}
-  if(b.dataset.go){const L=D.items.filter(open);return openM(b.dataset.go,L.indexOf(BY[b.dataset.go])>L.indexOf(BY[openId])?"next":"prev")}
+  if(b.dataset.sc){const r={...mine(openId)},v=+b.dataset.sc;if(r.score===v)delete r.score;else r.score=v;return put(openId,r)}
+  if(b.dataset.go){const L=MODES[BY[openId].k].items.filter(open);return openM(b.dataset.go,L.indexOf(BY[b.dataset.go])>L.indexOf(BY[openId])?"next":"prev")}
 });
 scrim.addEventListener("click",()=>closeM());
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dr.classList.contains("on"))closeM()});
 
 /* ---------- Outils ---------- */
 document.addEventListener("click",e=>{
-  const c=e.target.closest(".chip");if(c)return openM(c.dataset.id);
+  const c=e.target.closest(".chip");if(c){trail=[];return openM(c.dataset.id)}
   const ch=e.target.closest(".chap");if(ch){F.ch=F.ch===+ch.dataset.ch?0:+ch.dataset.ch;return swap(render)}
   const w=e.target.closest("#who button");if(w){F.who=w.dataset.w;document.querySelectorAll("#who button").forEach(x=>x.setAttribute("aria-pressed",x===w));return swap(render)}
 });
