@@ -106,6 +106,20 @@ html[data-dir=back]::view-transition-old(hub){animation:none}
 .bar i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .4s}
 .where{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;font-weight:600;font-size:15px}
 .where button{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;min-height:40px;padding:0 14px;font-weight:600;font-size:14px}
+/* mobile : la photo recadrée en portrait mettait le logo du jeu derrière le titre.
+   Elle s'affiche donc entière en bandeau, puis se fond dans un fond sombre uni qui porte le texte */
+@media(max-width:600px){
+  .hero{display:block;min-height:0;background:#16081a}
+  .heroimg{position:relative;display:block;height:auto;aspect-ratio:16/9}
+  .hero::before,.hero::after{top:0;bottom:auto;height:56.25vw}
+  .hero::after{background:linear-gradient(to top,#16081a,rgba(22,8,26,.25) 55%,transparent)}
+  .heroin{margin-top:-36px;padding-top:0;gap:18px}
+  .hero:not(:has(.heroimg)) .heroin{margin-top:0;padding-top:68px} /* photo absente */
+  .hero h1{font-size:40px}
+  .where span{flex-basis:100%}
+  .where button{flex:1 1 0;min-height:44px;padding:6px 10px;line-height:1.2}
+  .prog{flex:1 1 100%}
+}
 
 /* Chapitres */
 /* marge interne : le défilement horizontal rogne aussi en vertical, il faut de la place pour le survol et l'anneau de sélection */
@@ -152,6 +166,10 @@ img[data-ch].ok{opacity:1}
 .drop{display:flex;flex-wrap:wrap;gap:8px;padding:10px;min-height:72px;align-content:flex-start;transition:background .15s}
 .drop.over{background:color-mix(in srgb,var(--teal) 14%,transparent);outline:2px dashed var(--teal);outline-offset:-6px}
 .empty{color:var(--mute);font-size:14px;align-self:center;padding:0 6px}
+/* rang replié : bouton « +N autres » / « Réduire » après les premières puces */
+.more{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px dashed var(--line);background:none;color:var(--mute);font-weight:700;font-size:14px;transition:border-color .12s,color .12s}
+.more:hover{border-color:var(--ink);color:var(--ink)}
+.more.land{animation:land .5s cubic-bezier(.3,1.5,.5,1) backwards}
 .chip{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:280px;padding:6px 12px 6px 6px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;line-height:1.2;text-align:left;cursor:grab;transition:transform .12s,border-color .12s}
 .chip:hover{border-color:var(--ink);transform:translateY(-1px)}
 .chip.drag{opacity:.4}

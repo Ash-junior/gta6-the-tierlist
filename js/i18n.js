@@ -65,7 +65,8 @@ window.I18N={
     cast:"Personnages croisés",noCast:"Aucun personnage relevé pour cette mission.",
     visited:"Lieux visités",noVisited:"Aucun lieu relevé pour cette mission.",foes:"Gangs croisés",
     songs:"Musiques jouées",noSongs:"Aucune musique identifiée pour cette mission pour l'instant.",
-    song:"musique",reported:"signalé",listen:"Écouter sur YouTube"
+    song:"musique",reported:"signalé",listen:"Écouter sur YouTube",
+    more:n=>`+${n} autres`,less:"Réduire"
   },
 
   en:{
@@ -103,7 +104,8 @@ window.I18N={
     cast:"Characters you meet",noCast:"No character recorded for this mission.",
     visited:"Places visited",noVisited:"No place recorded for this mission.",foes:"Gangs you run into",
     songs:"Songs played",noSongs:"No song identified for this mission yet.",
-    song:"song",reported:"reported",listen:"Listen on YouTube"
+    song:"song",reported:"reported",listen:"Listen on YouTube",
+    more:n=>`+${n} more`,less:"Show less"
   }
 };
 })();

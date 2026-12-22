@@ -209,7 +209,7 @@ function labels(){
 }
 function openMode(k){
   mode=k;store.set(MK,k);D=MODES[k];R=RS[k];
-  F.ch=0;F.who="";F.q="";$("#q").value="";lastFull=null;
+  F.ch=0;F.who="";F.q="";$("#q").value="";lastFull=null;EXP.clear();
   labels();
   show("app");renderChaps();render();
 }
@@ -253,10 +253,16 @@ function renderChaps(){
   ready($("#chaps"));
   $("#chf").innerHTML=`<option value="0">${T.allChapters}</option>`+CH.filter(c=>c.n<=maxCh()).map(c=>`<option value="${c.n}">${T.chapterN(c.n)} · ${esc(c.t)}</option>`).join("");
 }
+// rangs repliés : au-delà de quelques puces, le reste se cache derrière « +N autres », pour garder la réserve à portée
+const EXP=new Set(); // rangs dépliés à la main
+const small=matchMedia("(max-width:600px)");
+const cap=()=>small.matches?4:10;
 function render(){
   $("#tiers").innerHTML=TIERS.map(t=>{
     const list=D.items.filter(m=>R[m.id]?.tier===t&&vis(m)).sort((a,b)=>(R[a.id].o||0)-(R[b.id].o||0));
-    return `<div class="tier" style="--tc:var(--t${t})"><div class="tl"><b>${t}</b><small>${T.tiers[t]}</small></div><div class="drop" data-t="${t}">${list.map(chip).join("")}</div></div>`;
+    const lim=cap(),long=list.length>lim+1,shut=long&&!EXP.has(t); // jamais « +1 autre » : autant afficher la puce
+    const more=long?`<button class="more" data-more="${t}" aria-expanded="${!shut}">${shut?T.more(list.length-lim):T.less}</button>`:"";
+    return `<div class="tier" style="--tc:var(--t${t})"><div class="tl"><b>${t}</b><small>${T.tiers[t]}</small></div><div class="drop" data-t="${t}">${(shut?list.slice(0,lim):list).map(chip).join("")}${more}</div></div>`;
   }).join("");
   const pool=D.items.filter(m=>!R[m.id]?.tier&&vis(m));
   $("#pool").innerHTML=pool.map(chip).join("")||`<span class="empty">${T.empty}</span>`;
@@ -295,7 +301,8 @@ function swap(fn,done){
 }
 function land(ids){
   ids.forEach((id,i)=>{
-    const c=document.querySelector(`.chip[data-id="${id}"]`);if(!c)return;
+    // puce cachée dans un rang replié : c'est le bouton « +N autres » qui la reçoit
+    const c=document.querySelector(`.chip[data-id="${id}"]`)||document.querySelector(`.drop[data-t="${R[id]?.tier}"] .more`);if(!c)return;
     c.style.animationDelay=Math.min(i,12)*40+"ms";c.classList.add("land");
     c.closest(".tier")?.querySelector(".tl").classList.add("got");
   });
@@ -442,6 +449,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dr.classList.contai
 document.addEventListener("click",e=>{
   const l=e.target.closest("[data-lang]");if(l)return setLang(l.dataset.lang);
   const c=e.target.closest(".chip");if(c){trail=[];return openM(c.dataset.id)}
+  const mo=e.target.closest("[data-more]");if(mo){const t=mo.dataset.more;if(!EXP.delete(t))EXP.add(t);return swap(()=>{render();$(`[data-more="${t}"]`)?.focus()})}
   const ch=e.target.closest(".chap");if(ch){F.ch=F.ch===+ch.dataset.ch?0:+ch.dataset.ch;return swap(render)}
   const w=e.target.closest("#who button");if(w){F.who=w.dataset.w;document.querySelectorAll("#who button").forEach(x=>x.setAttribute("aria-pressed",x===w));return swap(render)}
 });
@@ -482,5 +490,6 @@ function party(){
 /* ---------- Démarrage ---------- */
 // déjà venu : on reprend le dernier classement ouvert ; sinon progression, puis choix du classement
 localize();
+small.addEventListener("change",()=>{if(!$("#app").hidden)render()}); // rotation du téléphone : le nombre de puces visibles change
 if(!P)showOnb();else if(!mode)showHub();else openMode(mode);
 })();
